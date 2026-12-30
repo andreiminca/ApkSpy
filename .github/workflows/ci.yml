@@ -6,15 +6,22 @@ on:
   pull_request:
     branches: [ main, master ]
 
+permissions:
+  contents: read
+
 jobs:
   core-test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -27,11 +34,20 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run :core:test and :cli:test
+      - name: Run :core:test and :cli:test (Unix)
+        if: runner.os != 'Windows'
         run: chmod +x gradlew && ./gradlew :core:test :cli:test
 
+      - name: Run :core:test and :cli:test (Windows)
+        if: runner.os == 'Windows'
+        run: .\gradlew.bat :core:test :cli:test
+
   gui-build:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -45,8 +61,15 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build :jadx-gui:installDist
+      - name: Build :jadx-gui:installDist (Unix)
+        if: runner.os != 'Windows'
         run: |
           cd upstream/jadx
           chmod +x gradlew
           ./gradlew :jadx-gui:installDist
+
+      - name: Build :jadx-gui:installDist (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cd upstream/jadx
+          .\gradlew.bat :jadx-gui:installDist

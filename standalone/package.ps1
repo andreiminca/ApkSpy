@@ -25,5 +25,9 @@ try {
         Copy-Item "$sdk/$file" "$out/tools/sdk/$file" -Force
     }
     & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /win32icon:standalone\ApkSpy.ico "/out:$out\ApkSpy.exe" /reference:System.Windows.Forms.dll standalone\Launcher.cs
-    Get-Item "$out/ApkSpy.exe"
+    $hashes = @()
+    $hashes += Get-FileHash "$out\ApkSpy.exe" -Algorithm SHA256
+    $hashes += Get-ChildItem "$out\lib\*.jar" | Sort-Object Name | Get-FileHash -Algorithm SHA256
+    $hashes | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $($_.Path.Substring($out.Length + 1).Replace('\','/'))" } | Set-Content -Encoding UTF8 "$out\SHA256SUMS.txt"
+    Get-Item "$out/ApkSpy.exe","$out/SHA256SUMS.txt"
 } finally {Pop-Location}

@@ -1,20 +1,19 @@
-# Benchmark Report (Measured)
+# Benchmark Report (`BENCHMARK_REPORT.md`)
 
-## Environment
-- **OS**: Windows 11
-- **JVM**: Java 25.0.4.1 (Android Studio JBR)
-- **Fixture**: `sample/build/sample.apk` (Multi-DEX: `classes.dex` + `classes2.dex`)
-- **Test Class**: `core/src/test/java/dev/apkjadx/core/BenchmarkRunnerTest.java`
+## Test Environment (Measured)
+- **OS / Arch / CPUs:** Windows 11 (`amd64`), 16 logical CPUs
+- **JVM:** Java `25.0.4.1`
+- **Target:** `sample/build/sample.apk` (Multi-DEX, `MainActivity`)
+- **Methodology:** Warm-up (2 passes) + 10 measured iterations for micro-benchmarks (`ControlFlowGraphBuilder`, `CallGraphBuilder`, `ManifestRiskAnalyzer` + `SecurityAnalysisRules`), plus end-to-end `IngestionPipeline`, `SnippetInjector`, `ApktoolFacade.sign`, and `ApkDiff.compare`.
 
-## Measured Results (`BENCHMARK_SAMPLE_APK`)
-
-| Operation | Measured Time (ms) | Notes |
-|---|---:|---|
-| APK Ingestion (`IngestionPipeline.ingest`) | 2,898 ms | Apktool decode + JADX DEX load |
-| Class Decompilation (`JavaClass.getCode()`) | 244 ms | `MainActivity` |
-| Java Snippet Compile (`SnippetInjector.compileContextSnippet`) | 3,221 ms | `javac` + `d8` + `baksmali` |
-| Rebuild & Sign (`ApktoolFacade.sign`) | 4,685 ms | `apktool b` + `zipalign` + `apksigner` + verify |
-| APK Diff (`ApkDiff.compare`) | 1,320 ms | Full DEX + Manifest structural diff |
-| JVM Heap Used at End of Run | 187 MB | `(totalMemory - freeMemory)` |
-
-*All timings above were directly observed in `BenchmarkRunnerTest` during this session.*
+## Measured Results (`BENCHMARK_PHASE5`)
+| Metric | Result |
+| --- | --- |
+| `IngestionPipeline.ingest` | `2711 ms` |
+| `SnippetInjector.compileContextSnippet` | `2477 ms` |
+| `ApktoolFacade.sign` (rebuild + sign + verify) | `4596 ms` |
+| `ApkDiff.compare` | `1160 ms` |
+| `ControlFlowGraphBuilder.build` (10 iters) | `med=0.11 ms`, `p95=0.21 ms`, `min=0.06 ms`, `max=0.21 ms` |
+| `CallGraphBuilder.indexClass` (10 iters) | `med=0.17 ms`, `p95=0.54 ms`, `min=0.13 ms`, `max=0.54 ms` |
+| `ManifestRiskAnalyzer + SecurityAnalysisRules` (10 iters) | `med=0.98 ms`, `p95=4.42 ms`, `min=0.82 ms`, `max=4.42 ms` |
+| Heap Used / Peak Heap | `195 MB` / `295 MB` |

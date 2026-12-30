@@ -2,7 +2,14 @@
 
 All notable changes to **ApkSpy** are documented in this file.
 
-## [v1.1.0] - 2026-12-30
+## [v1.1.0-rc1] - 2026-12-31
+
+### Phase 5 — Runtime Validation & Release Readiness
+- **Android Emulator Runtime E2E**: Added `AndroidRuntimeE2ETest` validating `Import -> Decompile -> Patch -> Rebuild -> Sign -> adb install -r -> am start -> pidof/logcat` on a booted Android emulator (`RUNTIME_OK`, zero `VerifyError`/`ClassNotFoundException`).
+- **Java/Smali & Graph Hardening**: Added wide-register (`J`/`D`), CRLF, and atomic `.registers` regression tests (`JavaSmaliValidationTest`) and DOT label escaping (`CallGraphBuilder`).
+- **Benchmarks**: Extended `BenchmarkRunnerTest` with warm-up + 10-iteration `median`, `p95`, `min`, `max`, and `peakHeapMb` reporting (`BENCHMARK_REPORT.md`).
+- **Cross-Platform CI & Packaging**: Added `ubuntu-latest`, `windows-latest`, `macos-latest` matrix and `permissions: contents: read` in `.github/workflows/ci.yml`; updated `Launcher.cs` (`1.1.0.0`) and `SHA256SUMS.txt` generation in `standalone/package.ps1`.
+- **RC & Commercial Audits**: Added `RELEASE_NOTES.md`, `RELEASE_CHECKLIST.md`, `KNOWN_LIMITATIONS.md`, `LICENSE_AUDIT.md`, and updated `PRODUCTION_READINESS.md`.
 
 ### Phase 3 — Advanced Reverse Engineering & Visual IDE
 - **Java/Smali Engine Hardening**: Added Dalvik 4-bit register boundary validation (`v16+` guard) and missing `.locals` insertion in `SnippetInjector`, plus `JavaSmaliValidationTest` and `JAVA_SMALI_VALIDATION.md`.

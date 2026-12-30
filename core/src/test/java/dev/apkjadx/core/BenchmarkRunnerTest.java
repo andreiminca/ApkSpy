@@ -4,13 +4,28 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryPoolMXBean;
+import java.lang.management.MemoryType;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BenchmarkRunnerTest {
     @TempDir Path temp;
+
+    private static String stats(long[] samplesNs) {
+        long[] s = samplesNs.clone();
+        Arrays.sort(s);
+        double med = (s[s.length / 2] + s[(s.length - 1) / 2]) / 2.0 / 1_000_000.0;
+        double p95 = s[Math.min(s.length - 1, (int) Math.ceil(s.length * 0.95) - 1)] / 1_000_000.0;
+        double min = s[0] / 1_000_000.0;
+        double max = s[s.length - 1] / 1_000_000.0;
+        return String.format("med=%.2fms p95=%.2fms min=%.2fms max=%.2fms", med, p95, min, max);
+    }
 
     @Test
     void measuresRealIngestionSnippetCompileDiffAndRebuildTimings() throws Exception {
@@ -26,10 +41,44 @@ class BenchmarkRunnerTest {
             var cls = session.jadx().getClasses().stream()
                     .filter(c -> c.getRawName().equals("dev.apkjadx.sample.MainActivity"))
                     .findFirst().orElseThrow();
-            long tDecomp0 = System.nanoTime();
             String javaCode = cls.getCode();
-            long tDecomp = (System.nanoTime() - tDecomp0) / 1_000_000;
             assertTrue(javaCode.contains("MainActivity"));
+
+            Path smaliPath = SmaliPatcher.resolveClassSmali(session.workspace().apktoolDir(), "dev.apkjadx.sample.MainActivity");
+            String smali = Files.readString(smaliPath);
+            String manifest = Files.readString(session.workspace().apktoolDir().resolve("AndroidManifest.xml"));
+
+            // Warm-up + 10 iterations for Graph & Security micro-benchmarks
+            int iters = 10;
+            long[] cfgNs = new long[iters];
+            long[] cgNs = new long[iters];
+            long[] secNs = new long[iters];
+            var reg = new AnalysisRuleRegistry();
+            SecurityAnalysisRules.registerAll(reg);
+            var ctxRule = new AnalysisRule.Context(manifest, List.of(new AnalysisRule.Context.ClassSource("dev.apkjadx.sample.MainActivity", smali)), List.of());
+
+            for (int w = 0; w < 2; w++) {
+                ControlFlowGraphBuilder.build(smali);
+                var cg = new CallGraphBuilder();
+                cg.indexClass("dev.apkjadx.sample.MainActivity", smali);
+                ManifestRiskAnalyzer.analyze(manifest);
+                reg.runAll(ctxRule);
+            }
+            for (int i = 0; i < iters; i++) {
+                long a = System.nanoTime();
+                ControlFlowGraphBuilder.build(smali);
+                cfgNs[i] = System.nanoTime() - a;
+
+                long b = System.nanoTime();
+                var cg = new CallGraphBuilder();
+                cg.indexClass("dev.apkjadx.sample.MainActivity", smali);
+                cgNs[i] = System.nanoTime() - b;
+
+                long c = System.nanoTime();
+                ManifestRiskAnalyzer.analyze(manifest);
+                reg.runAll(ctxRule);
+                secNs[i] = System.nanoTime() - c;
+            }
 
             long tSnip0 = System.nanoTime();
             var ctx = SnippetInjector.parseMethodHeader(".method public message()Ljava/lang/String;");
@@ -48,9 +97,15 @@ class BenchmarkRunnerTest {
             assertTrue(diff != null);
 
             long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
-            System.out.printf("BENCHMARK_SAMPLE_APK: os=%s java=%s ingestMs=%d decompMs=%d snippetMs=%d rebuildSignMs=%d apkDiffMs=%d heapMb=%d%n",
-                    System.getProperty("os.name"), System.getProperty("java.version"),
-                    tIngest, tDecomp, tSnip, tBuild, tDiff, usedMb);
+            long peakHeapMb = ManagementFactory.getMemoryPoolMXBeans().stream()
+                    .filter(p -> p.getType() == MemoryType.HEAP)
+                    .mapToLong(p -> p.getPeakUsage().getUsed())
+                    .sum() / (1024 * 1024);
+
+            System.out.printf("BENCHMARK_PHASE5: os=%s arch=%s cpus=%d java=%s ingestMs=%d snippetMs=%d rebuildSignMs=%d apkDiffMs=%d heapUsedMb=%d peakHeapMb=%d cfg=[%s] callGraph=[%s] security=[%s]%n",
+                    System.getProperty("os.name"), System.getProperty("os.arch"), rt.availableProcessors(),
+                    System.getProperty("java.version"), tIngest, tSnip, tBuild, tDiff, usedMb, peakHeapMb,
+                    stats(cfgNs), stats(cgNs), stats(secNs));
         }
     }
 }

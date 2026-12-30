@@ -19,3 +19,13 @@
 - [x] P2 — Project Snapshots (`SnapshotManager.java` SHA-256 integrity & restore, `SnapshotManagerTest`).
 - [x] Phase 3 planning & matrix (`PHASE3_PLAN.md`, `FEATURE_MATRIX.md`).
 - [x] Full verification suite (`:core:test`, `:cli:test`, `JdwpLiveTest`, `:jadx-gui:installDist`) passed.
+
+# Phase 5 Progress Log
+
+- [x] Baseline `456bcfd` verified (`CI 52847949193`, `CodeQL 52847949161`, 0 open alerts).
+- [x] Live Android Emulator E2E (`AndroidRuntimeE2ETest` on `emulator-5554`, `sdk_gphone64_x86_64`) passed (`RUNTIME_OK`, 0 `VerifyError`/`ClassNotFoundException`).
+- [x] Java/Smali wide-register (`J`/`D`), CRLF, and atomic `.registers` regression tests added (`JavaSmaliValidationTest`) and DOT escaping added (`CallGraphBuilder`).
+- [x] 10-iteration warm-up benchmark suite (`BenchmarkRunnerTest`) executed and recorded (`BENCHMARK_REPORT.md`).
+- [x] Cross-platform CI matrix (`ubuntu-latest`, `windows-latest`, `macos-latest`) + `permissions: contents: read` added to `.github/workflows/ci.yml`.
+- [x] `standalone/Launcher.cs` (`1.1.0.0`) & `standalone/package.ps1` (`SHA256SUMS.txt`) verified in `release/ApkSpy-rc`.
+- [x] Release Candidate & Commercial Readiness deliverables written (`RELEASE_NOTES.md`, `RELEASE_CHECKLIST.md`, `KNOWN_LIMITATIONS.md`, `LICENSE_AUDIT.md`, `BENCHMARK_REPORT.md`, `PRODUCTION_READINESS.md`).

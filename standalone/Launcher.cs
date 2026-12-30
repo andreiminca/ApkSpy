@@ -4,9 +4,11 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using System.Reflection;
 [assembly: AssemblyTitle("ApkSpy")]
-[assembly: AssemblyDescription("ApkSpy for Windows")]
+[assembly: AssemblyDescription("ApkSpy — Android Reverse Engineering IDE")]
+[assembly: AssemblyCompany("ApkSpy")]
 [assembly: AssemblyProduct("ApkSpy")]
-[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class Launcher {
     [STAThread]

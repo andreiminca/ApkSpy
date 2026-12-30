@@ -111,10 +111,14 @@ public final class CallGraphBuilder {
     public String toDot(String rootMethodId, int maxDepth) {
         var sb = new StringBuilder("digraph CallGraph {\n  rankdir=LR;\n");
         for (CallEdge e : traverseOutgoing(rootMethodId, maxDepth, "")) {
-            sb.append("  \"").append(e.caller().fullId()).append("\" -> \"")
-                    .append(e.callee().fullId()).append("\" [label=\"")
-                    .append(e.resolution().name()).append("\"];\n");
+            sb.append("  \"").append(escDot(e.caller().fullId())).append("\" -> \"")
+                    .append(escDot(e.callee().fullId())).append("\" [label=\"")
+                    .append(escDot(e.resolution().name())).append("\"];\n");
         }
         return sb.append("}\n").toString();
+    }
+
+    private static String escDot(String s) {
+        return s == null ? "" : s.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }

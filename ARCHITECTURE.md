@@ -1,6 +1,6 @@
-# ApkStudio architecture
+# ApkSpy Architecture
 
-Java 17 and Swing keep the desktop editor and JADX metadata in one JVM. SwingWorker handles decoding, compilation and packaging. Apktool runs in a separate JVM to isolate its dependencies. The CLI and desktop use the same core.
+Java 17 and Swing keep the desktop IDE and JADX metadata in one JVM. Background workers handle decoding, compilation, patching, and packaging. Apktool runs in a separate JVM to isolate its dependencies. The CLI and desktop use the same core.
 
 ```mermaid
 flowchart TD
@@ -32,10 +32,11 @@ flowchart TD
 
 ## Source layout
 
-- core contains IngestionPipeline, JadxFacade, ApktoolFacade, MethodSignatureMapper, SourceView and CompilerBridge.
-- cli contains the Main entry point and Studio desktop window.
-- sample contains the test application and example Java bodies.
-- upstream contains independent source checkouts. Releases use pinned dependencies.
+- `core` contains `IngestionPipeline`, `JadxFacade`, `ApktoolFacade`, `MethodSignatureMapper`, `SourceView`, `CompilerBridge`, `SnippetInjector`, `PatchManager`, `SmaliPatcher`, `ApkDiff`, `SessionState`, `FridaHookGenerator`, `FridaGadgetInjector`, `BypassPresets`, `SplitApkSupport`, `ElfSymbolScanner`, `TrafficProxy`, and `EmulatorManager`.
+- `cli` contains the `Main` entry point, `McpServer`, and `Studio` headless/fallback window.
+- `standalone` contains the Windows launcher (`Launcher.cs`), branding icons, and `package.ps1`.
+- `sample` contains the Multi-DEX test application and example Java bodies.
+- `upstream/jadx` contains the JADX GUI & engine integration. Releases use pinned dependencies.
 
 ## Mapping and patching
 

@@ -20,7 +20,7 @@ sourceSets.main {
 }
 distributions { main { contents {
     from("../../../tools/apktool.jar") { into("tools") }
-    from("../../../Launch.cmd", "../../../MCP.cmd", "../../../ApkStudio.md")
+    from("../../../Launch.cmd", "../../../MCP.cmd", "../../../ApkSpy.md")
     from("../../Apktool/LICENSE.md") { rename { "Apktool-LICENSE.md" } }
 } } }
 dependencies {

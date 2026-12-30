@@ -12,7 +12,7 @@ try {
     foreach($part in 'lib','tools'){
         Copy-Item "$base/$part" $out -Recurse -Force
     }
-    foreach($part in 'LICENSE','NOTICE','Apktool-LICENSE.md','ApkStudio.md'){
+    foreach($part in 'LICENSE','NOTICE','Apktool-LICENSE.md','ApkSpy.md'){
         Copy-Item "$base/$part" $out -Force
     }
     Copy-Item standalone/ApkSpy.png,standalone/MCP.cmd,standalone/README.txt $out -Force

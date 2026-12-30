@@ -43,3 +43,9 @@
 - [x] Hardened `UpdateChecker` (256 KB response cap, `andreiminca/ApkSpy` URL check, rate-limit & malformed JSON tests).
 - [x] Generated CycloneDX 1.5 `sbom.cdx.json`, `SHA256SUMS.txt`, and `ApkSpy-v1.1.0-rc1-win-x64.zip` (`213,079,722` bytes, SHA-256 `35d3bd1ba084ec6514185c4a80c8b6555dc72e1e306e087baac83fd2a14bee35`).
 - [x] Executed `--rerun-tasks` full regression suite (`42 PASSED, 0 FAILED, 1 SKIPPED` for `AndroidRuntimeE2ETest` without booted emulator; `AndroidRuntimeE2ETest` previously `PASSED` on `emulator-5554`).
+
+# Phase 7 Progress Log
+
+- [x] Independent post-release verification (`POST_RELEASE_VERIFICATION.md`): tag `v1.1.0-rc1` (`6beaf94`), `main` (`ec205d7`), `Release 52856197510`, `CodeQL 52856189908` / `52856504595`, `CI 52856504617`, GitHub Pages `https://andreiminca.github.io/ApkSpy/` (**HTTP 200**), and downloaded ZIP SHA-256 (`0cb0fd4e...`) verified.
+- [x] Verified extracted `runtime/bin/java.exe` (`openjdk 25.0.4.1`) from the GitHub-downloaded ZIP with `JAVA_HOME=""` and `ANDROID_HOME=""`.
+- [x] Created Phase 7 community, metrics, triage, compatibility, and roadmap deliverables (`COMMUNITY_METRICS.md`, `USER_FEEDBACK_REPORT.md`, `BUG_TRIAGE.md`, `STABLE_RELEASE_CHECKLIST.md`, `ROADMAP.md`, `COMPATIBILITY_MATRIX.md`).

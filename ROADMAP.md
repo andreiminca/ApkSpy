@@ -1,15 +1,15 @@
-# ApkSpy Roadmap
+# ApkSpy Roadmap (`ROADMAP.md`)
 
-## Completed (v1.0.0 – v1.1.0)
-- Synchronized `Java | Smali` editor with `Inject Java`, `Replace Method with Java`, `Edit Const`, `Invert Branch`, `NOP`, and `Force Return`.
-- Multi-DEX (`smali_classesN/`) Fast DEX-only (`-r`) rebuilds, custom keystore & quick-generate signing, `Make Debuggable`, `Trust User CA`.
-- 1-Click `Patch → Run → Logcat`, `Compare APKs`, `Patch Manager` (JSON Import/Export, colorized diff, bottom-up hunks).
-- `Copy Frida Hook` (`Ctrl+Shift+F`), `Inject Frida Gadget (.so)`, SSL/Root Bypass Presets, `Split APKs (.apks/.xapk)`, `Apktool Framework Manager`.
-- `Traffic Proxy` (HTTPS MITM), `JDWP Debugger`, `AVD Manager`, `RE Inspector` + `ELF .dynsym` JNI bridge + `OWASP MASVS` Manifest Risk Analyzer, `Command Palette` (`Ctrl+Shift+P`), `.apkspy.json` workspace persistence.
-- Hardened security: ZIP bomb bounds, process timeouts, MITM hostname validation, and read-only default MCP server with audit logging.
+## `v1.1.0-rc` Series (Current — Feature Freeze)
+- Public Release Candidate `v1.1.0-rc1` published with `ApkSpy-v1.1.0-rc1-win-x64.zip`, `SHA256SUMS.txt`, CycloneDX SBOM, and GitHub Pages site.
+- Only P0/P1 bug, security, installation, or compatibility fixes accepted (`v1.1.0-rc2` if needed).
 
-## Next
-- Interactive Call Graph & Control Flow Graph viewer.
-- Modular Plugin SDK with manifest permission sandboxing.
-- Headless batch security report exporter (JSON / SARIF).
-- Windows MSI / macOS DMG / Linux AppImage native packaging in CI.
+## `v1.1.0` (Stable GA Target)
+- Clean Windows Sandbox / VM independent installation sign-off.
+- Community beta feedback resolution & regression tests.
+- Extended Kotlin, JNI, and Split-APK live emulator E2E coverage.
+
+## Post-`v1.1.0` (Future Releases)
+- Full Code Navigation (Type/Method Hierarchy, Find Implementations across DEX).
+- Interactive GUI verification on physical macOS and Linux desktops.
+- Windows Authenticode signing & commercial support/dual-licensing readiness (pending legal counsel sign-off).

@@ -1,10 +1,15 @@
-# Compatibility Matrix
+# Real-World Compatibility Matrix (`COMPATIBILITY_MATRIX.md`)
 
-| Component / Platform | Status | Notes |
-|---|---|---|
-| **Windows 10/11 (x64)** | Verified | Full standalone `ApkSpy.exe`, `:core:test`, `:cli:test`, `:jadx-gui:installDist` |
-| **Ubuntu Linux (x64)** | CI Verified | `:core:test`, `:cli:test`, `:jadx-gui:installDist` verified on `ubuntu-latest` (JDK 21, SDK 35); `Launch.sh` provided |
-| **macOS** | Experimental | Core/CLI/GUI Gradle builds are cross-platform (`Launch.sh`), not interactively tested on macOS hardware |
-| **JDK** | 17 – 25 | Tested on JDK 21 (CI) and JDK 25.0.4.1 (Windows JBR) |
-| **Android SDK** | Build-Tools 35/36, Platforms 35/37 | Required for `d8.jar`, `apksigner.jar`, `zipalign`, `android.jar`, `adb` |
-| **APK Types** | Single-DEX, Multi-DEX (`classes2.dex`+), Split APKs (`.apks`/`.xapk`) | Verified in automated tests |
+> Results reflect only scenarios actually executed. Unexecuted scenarios are explicitly marked `NOT TESTED` or `BLOCKED` and are never extrapolated.
+
+| Scenario / Target | Status | Evidence / Notes |
+| --- | --- | --- |
+| Java APK (`sample.apk`, Multi-DEX) | **PASS** | `MultiDexPatchTest`, `IntegrationTest`, `AndroidRuntimeE2ETest` (`emulator-5554`) |
+| Java + Inner Class + Lambda + `try/catch` | **PASS** | `RealWorldCorpusTest` (compile, ingest, CFG, Call Graph, Security Rules, patch, `apksigner` v2/v3) |
+| Windows 11 x64 (`ApkSpy.exe` + CI `windows-latest`) | **PASS** | Local `--rerun-tasks`, `CI 52854285704`, downloaded ZIP `java.exe` (`25.0.4.1`) |
+| Ubuntu Linux (`ubuntu-latest` CI) | **PARTIAL** | `core-test` & `gui-build` pass on CI; interactive Swing GUI **NOT TESTED** |
+| macOS (`macos-latest` CI) | **PARTIAL** | `gui-build` passes on CI (`4m30s`); interactive Swing GUI **NOT TESTED** |
+| Clean Windows Sandbox / VM (no dev tools) | **BLOCKED** | No clean VM/Sandbox in session (`CLEAN_INSTALL_TEST_REPORT.md`) |
+| Kotlin / Jetpack Compose / R8 Obfuscation Live E2E | **NOT TESTED** | Not yet executed on booted Android emulator |
+| Native JNI (`.so`) Live E2E | **PARTIAL** | Static ELF JNI symbol scanning (`ElfSymbolScannerTest`) **PASS**; live JNI emulator E2E **NOT TESTED** |
+| Split APK (`.apks` / `.xapk`) Live E2E | **PARTIAL** | `SplitApkSupportTest` (extraction, zip-bomb/traversal, signing) **PASS**; live `install-multiple` **NOT TESTED** |

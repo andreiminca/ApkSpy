@@ -1,93 +1,86 @@
 <p align="center">
-  <img src="docs/media/apkspy-logo.png" alt="ApkSpy Logo" width="84" />
+  <img src="docs/media/apkspy-logo.png" alt="ApkSpy Logo" width="92" />
 </p>
 
 <h1 align="center">ApkSpy</h1>
 
 <p align="center">
-  <strong>Offline Android Reverse Engineering, Live Java/Smali Patching, JDWP Debugging &amp; MITM Proxy Suite</strong><br/>
-  Built on <a href="https://github.com/skylot/jadx">JADX</a> and <a href="https://github.com/iBotPeaches/Apktool">Apktool</a> &bull; Dual-Licensed: <strong>AGPLv3 + Commercial</strong>
+  <strong>Decompile. Patch in Java. Debug Live. Intercept HTTPS. Deploy in 1 Click.</strong><br/>
+  The all-in-one offline Android Reverse Engineering &amp; Live Patching IDE built on <a href="https://github.com/skylot/jadx">JADX</a> and <a href="https://github.com/iBotPeaches/Apktool">Apktool</a>.
 </p>
 
 <p align="center">
-  <img src="docs/media/apkspy-workspace.png" alt="ApkSpy Dark UI — Synchronized Java and Smali Editor" width="100%" />
+  <a href="https://github.com/andreiminca/ApkSpy/releases"><img src="https://img.shields.io/badge/release-v1.0.0-38bdf8?style=for-the-badge" alt="Release v1.0.0" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3%20%2B%20Commercial-22c55e?style=for-the-badge" alt="License" /></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Linux%20%7C%20macOS-64748b?style=for-the-badge" alt="Platform" />
+  <img src="https://img.shields.io/badge/DEX-Multi--DEX%20Ready-a855f7?style=for-the-badge" alt="Multi-DEX" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/andreiminca/ApkSpy/releases">Download Windows x64 (`ApkSpy.exe`)</a> &bull;
+  <a href="#why-apkspy">Why ApkSpy?</a> &bull;
+  <a href="#quickstart">Quickstart</a> &bull;
+  <a href="#keyboard-shortcuts">Shortcuts</a> &bull;
+  <a href="#building-from-source">Build from Source</a>
+</p>
+
+---
+
+<p align="center">
+  <img src="docs/media/apkspy-workspace.png" alt="ApkSpy — Synchronized Java & Smali Workspace" width="100%" />
 </p>
 
 <p align="center">
   <img src="docs/media/apkspy-workflow.gif" alt="ApkSpy 4-Step Patching Workflow" width="100%" />
 </p>
 
-**ApkSpy** is an offline-first Android reverse-engineering, live patching, and debugging desktop suite built on top of [JADX](https://github.com/skylot/jadx) and [Apktool](https://github.com/iBotPeaches/Apktool). It combines Java/Smali side-by-side inspection, instant Dalvik instruction patching, Java snippet injection (`javac` + `d8` + `baksmali`), Multi-DEX Fast DEX-only rebuilds, JDWP debugging, a local MITM Traffic Proxy, an AVD Manager, APK Diff, and an RE Attack-Surface Inspector in a dark dnSpy-inspired UI.
+---
+
+## Why ApkSpy?
+
+Manual Android patching usually means juggling 5 separate tools (`jadx-gui`, `apktool`, `javac`, `d8`, `zipalign`, `apksigner`, `adb`, `Burp`, `Frida`). **ApkSpy** unifies the entire reverse-engineering loop into one fast, offline desktop suite:
+
+| Capability | Plain JADX | Manual Apktool + Smali | **ApkSpy** |
+|---|---|---|---|
+| Synchronized Java & Smali side-by-side | Read-only | Manual | **Live linked & editable** |
+| Inject clean Java / Replace entire method | No | Write raw Smali by hand | **`javac + d8 + baksmali` in 1 click** |
+| Multi-DEX (`classes2.dex`+) Fast `-r` rebuild | No | Manual folder tracking | **Automatic `smali_classesN/`** |
+| Patch Manager (Toggle, Diff, Revert, JSON) | No | No | **Built-in with colorized diffs** |
+| 1-Click SSL Pinning / Root Bypass & Frida Hook | No | Manual | **Instant presets + `Ctrl+Shift+F`** |
+| HTTPS MITM Proxy + `Trust User CA` patching | No | External Burp setup | **Built-in Burp-style proxy** |
+| JDWP Debugger (breakpoints, live registers) | Basic | No | **Integrated step/register editor** |
+| APK Diff (`v1` vs `v2`) + Native `.so` JNI bridge | No | External tools | **Built-in ELF `.dynsym` & APK Diff** |
 
 ---
 
-## Key Features
+## Core Features
 
-- **Side-by-Side Java | Smali & Instant Patching**: Synchronized Java/Smali view with `Edit Const`, `Invert Branch`, `NOP`, `Force Return (True/False/Void)`, and direct Smali edits.
-- **Context-Aware Java Snippet Injector & Replace Method**: Inject clean Java code at any Smali line (auto-detecting `.method` parameters `p0`, `p1`, `p2`... and relocating registers) or replace an entire method body with Java.
-- **Patch Manager**: Track all edits per class/method with before/after diffs, toggle Active/Disabled, bottom-up hunk reapplication, Revert, and JSON Export/Import.
-- **Multi-DEX & Fast DEX-Only (`-r`) Rebuilds**: Resolves `smali/` vs `smali_classesN/` deterministically and rebuilds/signs with `zipalign` + `apksigner` (V1/V2/V3) + custom or quick-generated keystores.
-- **1-Click `Patch → Run → Logcat`**: Fast DEX-only rebuild, debug sign, `adb install -r`, launch, and filtered Logcat viewer.
-- **JDWP Debugger**: Line-by-line stepping, breakpoints, stack frames, and live Dalvik register inspection/editing.
-- **Local Traffic Proxy (MITM)**: Intercept, inspect, modify, or drop HTTP/HTTPS requests/responses (with optional `Trust User CA` + `Make Debuggable` manifest patching).
-- **1-Click `Copy Frida Hook` (`Ctrl+Shift+F`)**: Right-click any Java/Smali method to copy a ready-to-run Frida JS hook with exact `.overload(...)` types and return-value logging.
-- **1-Click SSL Pinning & Root Bypass Presets**: Scan DEX classes in **Patch Manager → SSL / Root Bypass...** for OkHttp `CertificatePinner`, `TrustManager`, `HostnameVerifier`, and root/emulator checks and apply instant Smali bypasses.
-- **Split APKs (`.apks` / `.xapk`) Support**: Extract, re-sign all splits with the same keystore, and install via `adb install-multiple`.
-- **RE Inspector & Native `.so` JNI Bridge**: Scan URLs, secrets/keys, crypto/SSL APIs, native `.so` strings, ELF `.dynsym` `Java_*` JNI exports (with jump-to-Java-class), and exported components.
-- **Compare APKs (`v1` vs `v2`)**: Structural diff of added/removed/modified classes and methods, `AndroidManifest.xml`, permissions, and exported components with colorized side-by-side diff view.
-- **AVD Manager & Session Workspace**: List/start/stop local Android emulators and snapshots, plus automatic per-APK session saving (`<apk>.apkspy.json`) for patches, breakpoints, inspector filters, and open tabs.
-
----
-
-## Requirements
-
-- **JDK 17+** (tested with Android Studio JBR / JDK 21–25; `JAVA_HOME` pointing to a full JDK with `javac` and `keytool`)
-- **Android SDK** (`ANDROID_HOME` or `ANDROID_SDK_ROOT`) with:
-  - `build-tools` (e.g. `36.0.0` — `d8.jar`, `apksigner.jar`, `zipalign`)
-  - `platforms` (e.g. `android-35` / `android-37.0` — `android.jar`)
-  - `platform-tools` (`adb`)
-  - Optional: `emulator` & system images for AVD Manager / live device tests
-- **OS**: Windows 10/11 (x64) for `ApkSpy.exe` standalone packaging; core Java modules build cross-platform.
-
----
-
-## Building from Source
-
-```powershell
-# 1. Point JAVA_HOME to your JDK (e.g. Android Studio JBR)
-$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-
-# 2. Build & test core engine
-.\gradlew.bat :core:test
-
-# 3. Build desktop GUI distribution
-pushd upstream\jadx
-.\gradlew.bat :jadx-gui:installDist
-popd
-
-# 4. Launch from source (Windows / Linux / macOS)
-.\Launch.cmd   # or ./Launch.sh on Linux/macOS
-
-# 5. (Optional) Package standalone Windows distribution (release/ApkSpy/ApkSpy.exe)
-.\standalone\package.ps1
-```
+- **Synchronized `Java | Smali` Patching**: Click any line to sync Java and Smali. Instantly apply `Edit Const`, `Invert Branch`, `NOP`, `Force Return (True/False/Void)`, or edit Smali directly.
+- **Context-Aware Java Snippet Injector (`Ctrl+Shift+J`) & Replace Method (`Ctrl+Shift+M`)**: Write clean Java referencing existing `.method` parameters (`p0`, `p1`, `p2`...); ApkSpy compiles with `javac + d8`, relocates registers, and splices cleanly into Dalvik Smali.
+- **1-Click `Patch → Run → Logcat` (`Ctrl+Shift+R`)**: Fast DEX-only (`-r`) rebuild, sign, `adb install -r`, launch app, and open a filtered Logcat viewer in one action.
+- **1-Click `Copy Frida Hook` (`Ctrl+Shift+F`)**: Right-click any method to copy a ready-to-paste Frida JS hook with exact `.overload(...)` types and return-value logging.
+- **1-Click SSL Pinning & Root Bypass Presets**: Scan DEX classes in **Patches → SSL / Root Bypass...** for OkHttp `CertificatePinner`, `TrustManager`, `HostnameVerifier`, and root/emulator checks.
+- **Split APKs (`.apks` / `.xapk`) Support**: Extract, re-sign all splits with the same keystore, and deploy via `adb install-multiple`.
+- **Local Traffic Proxy (HTTPS MITM)**: Intercept, inspect, modify, or drop live app requests/responses, with one-click `Make Debuggable` + `Trust User CA` manifest patching.
+- **RE Inspector & Native `.so` JNI Bridge**: Scan URLs, API keys/secrets, crypto/SSL APIs, native `.so` strings, exported components, and ELF `.dynsym` `Java_*` symbols (double-click to jump to the Java class).
+- **Compare APKs (`v1` vs `v2`)**: Diff added/removed/modified classes, methods, `AndroidManifest.xml`, permissions, and exported components with colorized side-by-side views.
+- **AVD Manager & Auto-Saved Workspaces**: Start/stop local Android emulators & snapshots, and auto-save patches, breakpoints, inspector filters, and open tabs to `<apk>.apkspy.json`.
 
 ---
 
 ## Quickstart
 
-1. Launch **ApkSpy** (`Launch.cmd` or `release\ApkSpy\ApkSpy.exe`) and open an `.apk` file.
-2. Open any class and toggle **Java | Smali** in the bottom bar to view synchronized Java and Smali.
-3. Right-click in the Smali pane (or use the toolbar/shortcuts) to **Inject Java...**, **Replace Method...**, **Edit Const**, **Invert Branch**, **NOP**, or **Find XREFs in APK...**.
-4. Review/toggle your edits in **Patches** (`Patch Manager`), or click **Patch → Run → Logcat** (`Ctrl+Shift+R`) to rebuild, sign, install, launch, and watch logs on a connected device/emulator.
-5. Use **Build & Sign** (`Ctrl+Shift+B`) for custom keystores, `Make Debuggable`, `Trust User CA`, and `Fast DEX-only (-r)` options.
+1. **Download** `ApkSpy-v1.0.0-win-x64.zip` from [**Releases**](https://github.com/andreiminca/ApkSpy/releases), extract it, and run **`ApkSpy.exe`** (or build from source below).
+2. Open any `.apk` and toggle **`Java | Smali`** at the bottom of a class tab.
+3. Patch using **`Inject Java...` (`Ctrl+Shift+J`)**, **`Replace Method...` (`Ctrl+Shift+M`)**, **`Edit Const` (`Ctrl+Shift+E`)**, or **`Copy Frida Hook` (`Ctrl+Shift+F`)**.
+4. Hit **`Patch → Run → Logcat` (`Ctrl+Shift+R`)** to rebuild, sign, install on ADB, and watch live logs.
 
 ### Keyboard Shortcuts
 
 | Shortcut | Scope | Action |
 |---|---|---|
-| `Ctrl+Shift+B` | Global | **Build & Sign** APK |
-| `Ctrl+Shift+R` | Global | **Patch → Run → Logcat** (1-click deploy) |
+| `Ctrl+Shift+B` | Global | **Build & Sign** APK (custom keystore / V1-V3 / debuggable / Trust CA) |
+| `Ctrl+Shift+R` | Global | **Patch → Run → Logcat** (1-click Fast DEX-only deploy) |
 | `Ctrl+Shift+J` | Smali Editor | **Inject Java Snippet** at current line |
 | `Ctrl+Shift+M` | Smali Editor | **Replace Method with Java** |
 | `Ctrl+Shift+E` | Smali Editor | **Edit Constant** (String / Number) |
@@ -96,25 +89,44 @@ popd
 
 ---
 
+## Requirements & Building from Source
+
+- **JDK 17+** (`JAVA_HOME` pointing to a full JDK with `javac` & `keytool`, e.g. Android Studio JBR or JDK 21)
+- **Android SDK** (`ANDROID_HOME` / `ANDROID_SDK_ROOT`) with `build-tools`, `platforms`, and `platform-tools` (`adb`)
+
+```powershell
+# 1. Point JAVA_HOME to your JDK
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+
+# 2. Run core unit & integration tests (Multi-DEX, ApkDiff, Frida, Bypass, Split APK, ELF JNI)
+.\gradlew.bat :core:test
+
+# 3. Launch from source (Windows / Linux / macOS)
+.\Launch.cmd   # or ./Launch.sh on Linux/macOS
+```
+
+---
+
 ## Project Structure
 
 ```text
-core/                 Core patching, SnippetInjector, PatchManager, ApkDiff, SessionState, TrafficProxy, EmulatorManager
+core/                 Patching engine, SnippetInjector, PatchManager, ApkDiff, SessionState, TrafficProxy, EmulatorManager
 cli/                  Headless CLI & MCP server entrypoint
 standalone/           Windows launcher (Launcher.cs), icons, and package.ps1
-upstream/jadx/        JADX GUI integration (LinkedSmali, InlinePatches, BuildDialog, ApkDiffDialog, etc.)
 sample/               Multi-DEX sample Android fixture for integration tests
-tools/                External Apktool JAR (not bundled in git history for SDK tools)
+tools/                External Apktool JAR
 ```
 
 ---
 
 ## Responsible Use
 
-ApkSpy is intended strictly for **authorized security research, reverse engineering, debugging, and educational analysis** of Android applications you own or have explicit permission to test. You are solely responsible for complying with applicable laws and software licenses.
-
----
+ApkSpy is built strictly for **authorized security research, reverse engineering, debugging, and educational analysis** of Android applications you own or have explicit permission to test.
 
 ## License
 
-Dual-licensed under the **GNU Affero General Public License v3.0 (AGPLv3)** and a **Commercial License** (for proprietary/closed-source use). See [LICENSE](LICENSE), [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Dual-licensed under **GNU AGPLv3** (open-source) and a **Commercial License** (for proprietary/closed-source use). See [LICENSE](LICENSE), [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+<p align="center">
+  If ApkSpy saves you time during Android reverse engineering, consider giving it a <strong>Star</strong>!
+</p>

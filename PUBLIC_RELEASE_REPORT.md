@@ -1,0 +1,24 @@
+# Public Release Report (`PUBLIC_RELEASE_REPORT.md`) — `v1.1.0-rc1`
+
+- **Final Commit:** `6beaf94` (after `32918ae`, `2989026`)
+- **Annotated Git Tag:** `v1.1.0-rc1`
+- **GitHub Pre-Release URL:** https://github.com/andreiminca/ApkSpy/releases/tag/v1.1.0-rc1 (`isPrerelease: true`)
+- **GitHub Pages Website URL:** https://andreiminca.github.io/ApkSpy/ (built from `main` `/docs`, HTTPS enforced, zero analytics/tracking)
+- **CI & CodeQL Run IDs (Baseline `32918ae`):**
+  - `CI`: `52854285704` (`core-test (ubuntu-latest)` PASS `1m1s`, `core-test (windows-latest)` PASS `1m43s`, `gui-build (ubuntu-latest)` PASS `1m23s`, `gui-build (windows-latest)` PASS `1m41s`, `gui-build (macos-latest)` PASS `4m30s`)
+  - `CodeQL`: `52854285731` (`Analyze (Java)` PASS `1m54s`)
+  - **Open Security Alerts:** `0` (`#1 java/redos` is `fixed`)
+- **Regression & Runtime Validation:**
+  - Local `--rerun-tasks` (`:core:test :cli:test` + `:jadx-gui:test --tests JdwpLiveTest :jadx-gui:installDist`): `42 PASSED, 0 FAILED, 1 SKIPPED` (`AndroidRuntimeE2ETest` skipped when emulator stopped)
+  - Live Android Emulator E2E (`AndroidRuntimeE2ETest` on `emulator-5554`, `sdk_gphone64_x86_64`): **PASSED** (`34s`, `RUNTIME_OK` verified in `logcat`, `0` `VerifyError` / `ClassNotFoundException`)
+- **Distribution & License Gate:**
+  - `ApkSpy-v1.1.0-rc1-win-x64.zip`: **`168,060,232` bytes** (`195.2 MB` unpacked)
+  - **SHA-256:** `0cb0fd4e383fc8e53a2e14cabdbccd8d72cfff55a4e1b76e2476151947c41b56`
+  - **Published Assets:** `ApkSpy-v1.1.0-rc1-win-x64.zip`, `ApkSpy-v1.1.0-rc1-win-x64.zip.sha256`, `SHA256SUMS.txt` (`9,989 B`), `sbom.cdx.json` (`55,547 B`)
+  - **SDK Redistribution Gate:** Google Android SDK binaries (`tools/sdk/`) were **excluded** from the public archive; `EnvironmentDiagnostics` detects user-installed `ANDROID_HOME` separately.
+- **Known Limitations & Remaining Risks:**
+  - `ApkSpy.exe` is **unsigned** (no Authenticode certificate); Windows SmartScreen warning expected.
+  - Isolated clean Windows Sandbox/VM interactive run **BLOCKED** (not available in session); macOS/Linux interactive GUI not tested interactively.
+  - Commercial dual-licensing / SDK redistribution requires legal counsel sign-off before commercial sales.
+- **Next Recommended Actions:**
+  - Collect beta feedback using `BETA_TEST_GUIDE.md` & `FEEDBACK_TEMPLATE.md` (`POST_RELEASE_PLAN.md`), and publish approved community announcements from `COMMUNITY_LAUNCH.md`.

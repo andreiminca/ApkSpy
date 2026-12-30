@@ -29,3 +29,24 @@ jobs:
 
       - name: Run :core:test
         run: chmod +x gradlew && ./gradlew :core:test
+
+  gui-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build :jadx-gui:installDist
+        run: |
+          cd upstream/jadx
+          chmod +x gradlew
+          ./gradlew :jadx-gui:installDist

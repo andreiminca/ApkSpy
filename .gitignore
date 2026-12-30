@@ -15,7 +15,10 @@ release/
 *.dll
 
 # Upstream & large/local test artifacts
-upstream/
+upstream/Apktool/
+upstream/**/.gradle/
+upstream/**/build/
+upstream/**/out/
 audit/*
 !audit/edit.txt
 !audit/verify.ps1

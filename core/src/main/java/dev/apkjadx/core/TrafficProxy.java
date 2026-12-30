@@ -41,11 +41,15 @@ public final class TrafficProxy implements Closeable {
 
     private static final String CA_PASS = "apkspyca";
     private final int port;
-    private final ExecutorService pool = Executors.newCachedThreadPool(r -> {
-        Thread t = new Thread(r, "apkspy-proxy");
-        t.setDaemon(true);
-        return t;
-    });
+    private final ExecutorService pool = new ThreadPoolExecutor(
+            4, 64, 60L, TimeUnit.SECONDS,
+            new SynchronousQueue<>(),
+            r -> {
+                Thread t = new Thread(r, "apkspy-proxy");
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.CallerRunsPolicy());
     private final ConcurrentHashMap<String, SSLContext> sslCache = new ConcurrentHashMap<>();
     private final AtomicInteger seq = new AtomicInteger(1);
     private volatile ServerSocket server;
@@ -91,7 +95,15 @@ public final class TrafficProxy implements Closeable {
         return caCer;
     }
 
+    static String validateHost(String host) {
+        if (host == null || host.isBlank() || host.length() > 253 || !host.matches("[A-Za-z0-9._:-]+")) {
+            throw new IllegalArgumentException("Invalid proxy target host: " + host);
+        }
+        return host;
+    }
+
     private SSLContext sslContextForHost(String host) throws Exception {
+        validateHost(host);
         SSLContext cached = sslCache.get(host);
         if (cached != null) return cached;
         synchronized (this) {

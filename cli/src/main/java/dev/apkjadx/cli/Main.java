@@ -5,8 +5,9 @@ import java.nio.file.*;
 
 public final class Main {
     public static void main(String[] args) throws Exception {
-        if(args.length==2 && args[0].equals("--mcp")) {
-            new McpServer(Path.of(args[1]).toRealPath()).run();
+        if(args.length>=2 && args[0].equals("--mcp")) {
+            boolean allowWrite = args.length >= 3 && args[2].equals("--allow-write");
+            new McpServer(Path.of(args[1]).toRealPath(), allowWrite).run();
             return;
         }
         if(args.length>=2 && args[0].equals("--edit")) {

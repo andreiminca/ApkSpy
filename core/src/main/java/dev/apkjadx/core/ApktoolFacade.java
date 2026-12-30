@@ -40,7 +40,12 @@ public final class ApktoolFacade {
                 }
             }
         }
-        int code=p.waitFor();
+        int code;
+        if (!p.waitFor(300, java.util.concurrent.TimeUnit.SECONDS)) {
+            p.destroyForcibly();
+            throw new IOException(stage + " timed out after 300s\n" + log);
+        }
+        code = p.exitValue();
         String report=stage+" exit "+code+"\n"+log;
         listener.accept(report);
         if(code!=0) throw new IOException(report);
@@ -125,7 +130,11 @@ public final class ApktoolFacade {
         }
         Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
         String out = new String(p.getInputStream().readAllBytes()).trim();
-        int code = p.waitFor();
+        if (!p.waitFor(120, java.util.concurrent.TimeUnit.SECONDS)) {
+            p.destroyForcibly();
+            throw new IOException("adb install timed out after 120s:\n" + out);
+        }
+        int code = p.exitValue();
         if (code != 0) throw new IOException("adb install failed (exit " + code + "):\n" + out);
         return out;
     }

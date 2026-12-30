@@ -66,7 +66,8 @@ Instead of switching between separate decompilers, Smali editors, build scripts,
 
 - **Deep Inspection, Diffing & Debugging**
   - **Compare APKs (`v1` vs `v2`)**: inspect added, removed, and modified classes, methods, `AndroidManifest.xml` changes, permissions, and exported components side-by-side.
-  - **RE Inspector & Native `.so` JNI Bridge**: locate hardcoded URLs, keys, crypto APIs, exported attack surface, and ELF `.dynsym` `Java_*` exports with jump-to-class navigation.
+  - **RE Inspector, OWASP MASVS & Native `.so` JNI Bridge**: locate hardcoded URLs, keys, crypto APIs, exported attack surface, OWASP MASVS manifest risks, and ELF `.dynsym` `Java_*` exports with jump-to-class navigation.
+  - **Command Palette (`Ctrl+Shift+P`)**: instant keyboard-driven access to all ApkSpy tools and workflows.
   - **JDWP Debugger & AVD Manager**: step line-by-line, inspect/edit live Dalvik registers, and manage local Android emulators and snapshots.
   - **Persistent Workspaces**: patches, breakpoints, inspector filters, and open tabs are automatically saved per APK (`.apkspy.json`).
 
@@ -83,6 +84,7 @@ Instead of switching between separate decompilers, Smali editors, build scripts,
 
 | Shortcut | Scope | Action |
 |---|---|---|
+| `Ctrl+Shift+P` | Global | **Command Palette** (quick-launch any ApkSpy tool) |
 | `Ctrl+Shift+B` | Global | **Build & Sign** APK (custom keystore / V1–V3 / Debuggable / Trust CA) |
 | `Ctrl+Shift+R` | Global | **Patch → Run → Logcat** (Fast DEX-only deploy) |
 | `Ctrl+Shift+J` | Smali Editor | **Inject Java Snippet** at current line |

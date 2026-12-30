@@ -137,4 +137,11 @@ public class TrafficProxyTest {
         }
         return sb.toString();
     }
+
+    @Test
+    void rejectsMalformedOrInjectedHostnamesForMitmCerts() {
+        assertEquals("api.example.com", TrafficProxy.validateHost("api.example.com"));
+        assertThrows(IllegalArgumentException.class, () -> TrafficProxy.validateHost("evil.com,OU=Injected"));
+        assertThrows(IllegalArgumentException.class, () -> TrafficProxy.validateHost("bad host;rm -rf"));
+    }
 }

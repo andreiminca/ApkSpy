@@ -1,6 +1,7 @@
 package jadx.gui.ui;
 
 import dev.apkjadx.core.ElfSymbolScanner;
+import dev.apkjadx.core.ManifestRiskAnalyzer;
 import jadx.api.JavaClass;
 import jadx.api.ResourceFile;
 import jadx.gui.treemodel.JClass;
@@ -238,6 +239,7 @@ final class InspectorDialog extends JDialog {
                 sb.append("\nPermissions:\n");
                 Matcher perm = Pattern.compile("<uses-permission\\b[^>]*android:name=\"([^\"]+)\"").matcher(manifestXml);
                 while (perm.find()) sb.append("  • ").append(perm.group(1)).append('\n');
+                sb.append('\n').append(ManifestRiskAnalyzer.formatReport(manifestXml));
             }
             String report = sb.toString();
             SwingUtilities.invokeLater(() -> {

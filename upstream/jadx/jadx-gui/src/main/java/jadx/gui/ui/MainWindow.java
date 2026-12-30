@@ -744,6 +744,81 @@ public class MainWindow extends JFrame implements IMainWindow {
 		BreakpointManager.saveAndExit();
 	}
 
+	private void openCommandPalette(JMenu studioMenu) {
+		var dlg = new javax.swing.JDialog(this, "ApkSpy — Command Palette (Ctrl+Shift+P)", true);
+		dlg.setSize(520, 360);
+		dlg.setLocationRelativeTo(this);
+		var filter = new javax.swing.JTextField();
+		var listModel = new javax.swing.DefaultListModel<JMenuItem>();
+		var list = new javax.swing.JList<>(listModel);
+		list.setCellRenderer((l, val, idx, sel, foc) -> {
+			var lbl = new JLabel("  " + val.getText());
+			lbl.setOpaque(true);
+			lbl.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 8, 6, 8));
+			if (sel) {
+				lbl.setBackground(l.getSelectionBackground());
+				lbl.setForeground(l.getSelectionForeground());
+			} else {
+				lbl.setBackground(l.getBackground());
+				lbl.setForeground(l.getForeground());
+			}
+			return lbl;
+		});
+		List<JMenuItem> all = new ArrayList<>();
+		for (int i = 0; i < studioMenu.getItemCount(); i++) {
+			JMenuItem mi = studioMenu.getItem(i);
+			if (mi != null && mi.isEnabled() && !"Command Palette...".equals(mi.getText())) {
+				all.add(mi);
+			}
+		}
+		Runnable refilter = () -> {
+			String q = filter.getText().trim().toLowerCase(Locale.ROOT);
+			listModel.clear();
+			for (JMenuItem mi : all) {
+				if (q.isEmpty() || mi.getText().toLowerCase(Locale.ROOT).contains(q)) {
+					listModel.addElement(mi);
+				}
+			}
+			if (!listModel.isEmpty()) list.setSelectedIndex(0);
+		};
+		refilter.run();
+		filter.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+			public void insertUpdate(javax.swing.event.DocumentEvent e) { refilter.run(); }
+			public void removeUpdate(javax.swing.event.DocumentEvent e) { refilter.run(); }
+			public void changedUpdate(javax.swing.event.DocumentEvent e) { refilter.run(); }
+		});
+		Runnable runSelected = () -> {
+			JMenuItem sel = list.getSelectedValue();
+			dlg.dispose();
+			if (sel != null) sel.doClick();
+		};
+		filter.addActionListener(e -> runSelected.run());
+		filter.addKeyListener(new java.awt.event.KeyAdapter() {
+			@Override public void keyPressed(java.awt.event.KeyEvent e) {
+				if (e.getKeyCode() == java.awt.event.KeyEvent.VK_DOWN && list.getSelectedIndex() + 1 < listModel.size()) {
+					list.setSelectedIndex(list.getSelectedIndex() + 1);
+					e.consume();
+				} else if (e.getKeyCode() == java.awt.event.KeyEvent.VK_UP && list.getSelectedIndex() > 0) {
+					list.setSelectedIndex(list.getSelectedIndex() - 1);
+					e.consume();
+				} else if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ESCAPE) {
+					dlg.dispose();
+				}
+			}
+		});
+		list.addMouseListener(new java.awt.event.MouseAdapter() {
+			@Override public void mouseClicked(java.awt.event.MouseEvent e) {
+				if (e.getClickCount() == 2) runSelected.run();
+			}
+		});
+		var p = new JPanel(new BorderLayout(6, 6));
+		p.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
+		p.add(filter, BorderLayout.NORTH);
+		p.add(new JScrollPane(list), BorderLayout.CENTER);
+		dlg.setContentPane(p);
+		dlg.setVisible(true);
+	}
+
 	private void injectFridaGadgetDialog() {
 		Path apk = currentApkPath();
 		if (apk == null) {
@@ -1604,6 +1679,15 @@ public class MainWindow extends JFrame implements IMainWindow {
 				installFrameworkDialog();
 			}
 		};
+		Action commandPaletteAction = new AbstractAction("Command Palette...") {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				openCommandPalette(studio);
+			}
+		};
+		commandPaletteAction.putValue(Action.ACCELERATOR_KEY, javax.swing.KeyStroke.getKeyStroke("control shift P"));
+		studio.add(commandPaletteAction);
+		studio.addSeparator();
 		studio.add(trafficAction);
 		studio.add(avdAction);
 		studio.add(inspectorAction);

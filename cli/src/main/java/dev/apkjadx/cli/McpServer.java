@@ -9,14 +9,22 @@ import java.util.*;
 
 final class McpServer {
     private final Path root;
+    private final boolean allowWrite;
     private IngestionPipeline.Result session;
     private SourceView view;
     private String owner, token;
     private SourceView.Change pending;
     private final Gson gson=new GsonBuilder().serializeNulls().create();
     private final Map<String,Object> tools=new LinkedHashMap<>();
+    private final List<String> auditLog=new ArrayList<>();
+
     McpServer(Path root) {
+        this(root, false);
+    }
+
+    McpServer(Path root, boolean allowWrite) {
         this.root=root;
+        this.allowWrite=allowWrite;
         tool("open_apk","Open an APK relative to the configured directory. Starts a fresh workspace.","path");
         tool("classes","Filter raw class names. Empty query lists all. Offset starts at zero.","query","offset");
         tool("status","Inspect the current workspace and pending review.");
@@ -40,27 +48,41 @@ final class McpServer {
         if(!a.has(key)) throw new IllegalArgumentException("Required argument "+key);
         return a.get(key).getAsString();
     }
+    private static long nonNeg(JsonObject a, String key) {
+        long v = a.get(key).getAsLong();
+        if (v < 0) throw new IllegalArgumentException(key + " must be >= 0");
+        return v;
+    }
+
+    private static long oneBased(JsonObject a, String key) {
+        long v = a.get(key).getAsLong();
+        if (v < 1) throw new IllegalArgumentException(key + " must be >= 1");
+        return v;
+    }
+
     Object call(String name,JsonObject a) throws Exception {
         if(!tools.containsKey(name)) throw new IllegalArgumentException("Unknown tool "+name);
+        auditLog.add(java.time.Instant.now() + " tool=" + name + " writeMode=" + allowWrite);
+        System.err.println("[MCP-AUDIT] tool=" + name + " allowWrite=" + allowWrite);
         if(name.equals("open_apk")){
             Path apk=root.resolve(arg(a,"path")).toRealPath();
             if(!apk.startsWith(root)||!Files.isRegularFile(apk)||!apk.toString().toLowerCase(Locale.ROOT).endsWith(".apk"))
                 throw new IOException("Expected an APK inside "+root);
-            var base=Files.createDirectories(Path.of(System.getProperty("user.home"),"ApkStudio"));
+            var base=Files.createDirectories(Path.of(System.getProperty("user.home"),"ApkSpy"));
             var next=new IngestionPipeline().ingest(apk,Files.createTempDirectory(base,"mcp-"));
             if(session!=null) session.close();
             session=next;view=null;owner=null;pending=null;
-            return Map.of("classes",session.jadx().getClasses().size(),"workspace",session.workspace().root().toString());
+            return Map.of("classes",session.jadx().getClasses().size(),"workspace",session.workspace().root().toString(),"readOnly",!allowWrite);
         }
         if(session==null) throw new IOException("Open an APK first");
         if(name.equals("discard")) {pending=null;return Map.of("pending",false);}
         if(name.equals("status")) return Map.of("pending",pending!=null,"workspace",session.workspace().root().toString(),
-                "owner",owner==null?"":owner);
+                "owner",owner==null?"":owner,"readOnly",!allowWrite,"auditCount",auditLog.size());
         if(name.equals("find_methods")){
             String q=arg(a,"query").toLowerCase(Locale.ROOT);
             return session.jadx().getClasses().stream().flatMap(c->c.getClassNode().getMethods().stream()
                 .map(m->c.getRawName()+"->"+m.getMethodInfo().getShortId()))
-                .filter(id->id.toLowerCase(Locale.ROOT).contains(q)).skip(a.get("offset").getAsLong()).limit(100).toList();
+                .filter(id->id.toLowerCase(Locale.ROOT).contains(q)).skip(nonNeg(a,"offset")).limit(100).toList();
         }
         Path decoded=session.workspace().apktoolDir().toRealPath();
         if(name.equals("resources")){
@@ -68,26 +90,28 @@ final class McpServer {
             try(var paths=Files.walk(decoded)){
                 return paths.filter(Files::isRegularFile).map(decoded::relativize).map(Path::toString)
                     .map(p->p.replace('\\','/')).filter(p->p.startsWith("res/")||p.equals("AndroidManifest.xml"))
-                    .filter(p->p.toLowerCase(Locale.ROOT).contains(q)).sorted().skip(a.get("offset").getAsLong()).limit(100).toList();
+                    .filter(p->p.toLowerCase(Locale.ROOT).contains(q)).sorted().skip(nonNeg(a,"offset")).limit(100).toList();
             }
         }
         if(name.equals("read_xml")){
             Path file=decoded.resolve(arg(a,"path")).toRealPath();
             if(!(file.startsWith(decoded.resolve("res"))||file.equals(decoded.resolve("AndroidManifest.xml")))
                     || !file.toString().endsWith(".xml")) throw new IOException("Expected decoded resource XML");
-            try(var lines=Files.lines(file)){return lines.skip(a.get("line").getAsLong()-1).limit(120).toList();}
+            try(var lines=Files.lines(file)){return lines.skip(oneBased(a,"line")-1).limit(120).toList();}
         }
         if(name.equals("classes")){
             String q=arg(a,"query").toLowerCase(Locale.ROOT);
             var matches=session.jadx().getClasses().stream().map(c->c.getRawName())
                     .filter(n->n.toLowerCase(Locale.ROOT).contains(q)).sorted().toList();
-            return Map.of("total",matches.size(),"names",matches.stream().skip(a.get("offset").getAsLong()).limit(100).toList());
+            return Map.of("total",matches.size(),"names",matches.stream().skip(nonNeg(a,"offset")).limit(100).toList());
         }
         if(name.equals("build")){
+            if(!allowWrite) throw new SecurityException("MCP server is in read-only mode. Start with --allow-write to enable build.");
             if(pending!=null) throw new IOException("Apply the pending preview before building");
             return Map.of("verifiedApk",new ApktoolFacade().sign(session.workspace()).toString());
         }
         if(name.equals("apply")){
+            if(!allowWrite) throw new SecurityException("MCP server is in read-only mode. Start with --allow-write to enable apply.");
             if(pending==null || !arg(a,"token").equals(token)) throw new IOException("Invalid or expired preview");
             view.apply(pending);pending=null;
             return Map.of("applied",true);
@@ -98,11 +122,12 @@ final class McpServer {
                     .orElseThrow(()->new IOException("Unknown class "+raw));
             view=new SourceView(session.workspace(),cls);owner=raw;pending=null;
         }
-        if(name.equals("source")) return Map.of("java",view.source().lines().skip(a.get("line").getAsLong()-1).limit(120).toList(),
+        if(name.equals("source")) return Map.of("java",view.source().lines().skip(oneBased(a,"line")-1).limit(120).toList(),
                 "methods",view.regions().stream().map(SourceView.Region::id).toList());
         var r=view.regions().stream().filter(m->m.id().equals(arg(a,"method"))).findFirst()
                 .orElseThrow(()->new IOException("Unknown method. Use source to list editable IDs."));
         if(name.equals("method"))return Map.of("body",view.source().substring(r.start(),r.end()),"smali",view.block(r).text());
+        if(!allowWrite) throw new SecurityException("MCP server is in read-only mode. Start with --allow-write to enable preview/apply.");
         pending=null;
         pending=view.preview(r,view.source().substring(0,r.start())+arg(a,"body").strip()+view.source().substring(r.end()));
         token=UUID.randomUUID().toString();

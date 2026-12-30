@@ -41,4 +41,25 @@ class SplitApkSupportTest {
             assertTrue(Files.isRegularFile(p));
         }
     }
+
+    @Test
+    void blocksZipBombAndPathTraversalInSplitBundle() throws Exception {
+        Path zipBomb = temp.resolve("bomb.apks");
+        try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(zipBomb))) {
+            zos.putNextEntry(new ZipEntry("base.apk"));
+            zos.write(new byte[2048]);
+            zos.closeEntry();
+        }
+        assertThrows(java.io.IOException.class, () ->
+                SplitApkSupport.extractBundle(zipBomb, temp.resolve("out-bomb"), 512, 1024));
+
+        Path traversal = temp.resolve("evil.apks");
+        try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(traversal))) {
+            zos.putNextEntry(new ZipEntry("../evil.apk"));
+            zos.write(new byte[]{1, 2, 3});
+            zos.closeEntry();
+        }
+        assertThrows(java.io.IOException.class, () ->
+                SplitApkSupport.extractBundle(traversal, temp.resolve("out-evil")));
+    }
 }

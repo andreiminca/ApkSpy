@@ -1,5 +1,6 @@
 package dev.apkjadx.core;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -10,10 +11,6 @@ import static org.junit.jupiter.api.Assertions.*;
 public class EmulatorManagerTest {
     @Test
     void listsRealLocalAvdsAndParsesSnapshots() throws Exception {
-        assertTrue(Files.isRegularFile(EmulatorManager.emulatorExe()), "Expected local emulator.exe");
-        List<EmulatorManager.AvdInfo> avds = EmulatorManager.listAvds();
-        assertFalse(avds.isEmpty(), "Expected at least 1 local AVD");
-
         String sampleOut = """
                 List of snapshots:
                 ID    TAG                 SIZE         DATE                    VM CLOCK
@@ -23,5 +20,9 @@ public class EmulatorManagerTest {
                 """;
         List<String> snaps = EmulatorManager.parseSnapshots(sampleOut);
         assertEquals(List.of("default_boot", "clean_state"), snaps);
+
+        Assumptions.assumeTrue(Files.isRegularFile(EmulatorManager.emulatorExe()), "No local Android emulator installed");
+        List<EmulatorManager.AvdInfo> avds = EmulatorManager.listAvds();
+        assertFalse(avds.isEmpty(), "Expected at least 1 local AVD");
     }
 }

@@ -23,11 +23,13 @@ class IntegrationTest {
         return method.substring(method.indexOf(".param"),method.indexOf(".line")).strip();
     }
     @Test void multidexAnnotationsAnonymousAndThirdParty() throws Exception {
+        Path apk = Path.of("sample/build/sample.apk");
+        Assumptions.assumeTrue(Files.isRegularFile(apk), "Run sample/build.ps1 first");
         String owner="dev.apkjadx.sample.Edges", id="format(Ljava/lang/String;J)Ljava/lang/String;";
         Path out;
         String original;
         var pipeline=new IngestionPipeline();
-        try(var session=pipeline.ingest(Path.of("sample/build/sample.apk"),temp.resolve("first"))) {
+        try(var session=pipeline.ingest(apk,temp.resolve("first"))) {
             var v=open(session,owner);
             var old=v.block(find(v,id));
             original=metadata(old.text());

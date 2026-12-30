@@ -49,3 +49,9 @@
 - [x] Independent post-release verification (`POST_RELEASE_VERIFICATION.md`): tag `v1.1.0-rc1` (`6beaf94`), `main` (`ec205d7`), `Release 52856197510`, `CodeQL 52856189908` / `52856504595`, `CI 52856504617`, GitHub Pages `https://andreiminca.github.io/ApkSpy/` (**HTTP 200**), and downloaded ZIP SHA-256 (`0cb0fd4e...`) verified.
 - [x] Verified extracted `runtime/bin/java.exe` (`openjdk 25.0.4.1`) from the GitHub-downloaded ZIP with `JAVA_HOME=""` and `ANDROID_HOME=""`.
 - [x] Created Phase 7 community, metrics, triage, compatibility, and roadmap deliverables (`COMMUNITY_METRICS.md`, `USER_FEEDBACK_REPORT.md`, `BUG_TRIAGE.md`, `STABLE_RELEASE_CHECKLIST.md`, `ROADMAP.md`, `COMPATIBILITY_MATRIX.md`).
+
+# Phase 7.1 Progress Log
+
+- [x] Committed and pushed Phase 7 docs (`28fa6c8`) without modifying `v1.1.0-rc1` tag or release assets.
+- [x] Optimized GitHub repository metadata (description, homepage `https://andreiminca.github.io/ApkSpy/`, 14 topics) and website SEO/Open Graph/canonical/favicon/`sitemap.xml`/`robots.txt`.
+- [x] Tailored 8 platform-specific English community launch drafts in `COMMUNITY_LAUNCH.md` (not auto-published).

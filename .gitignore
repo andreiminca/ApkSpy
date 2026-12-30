@@ -1,0 +1,37 @@
+# Gradle & IDE
+.gradle/
+**/build/
+.idea/
+*.iml
+.vscode/
+*.hprof
+.DS_Store
+Thumbs.db
+
+# Release & packaged binaries
+release/
+*.zip
+*.exe
+*.dll
+
+# Upstream & large/local test artifacts
+upstream/
+audit/*
+!audit/edit.txt
+!audit/verify.ps1
+
+# APKs, keystores, certificates, logs, and per-APK workspace sessions
+*.apk
+*.apks
+*.aab
+*.xapk
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.crt
+*.der
+*.apkspy.json
+breakpoints.json
+*.log

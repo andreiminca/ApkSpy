@@ -1,0 +1,1 @@
+{ return Helper.label("Compiled with stubs"); }

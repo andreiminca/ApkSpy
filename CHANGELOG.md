@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to **ApkSpy** are documented in this file.
+
+## [v1.0.0] - 2026-12-30
+
+### Added
+- **Standalone Dark UI (`ApkSpy`)**: dnSpy-inspired dark theme, custom vector/ICO branding, bottom task progress bar, and **View Build Log** (`javac` / `d8` / `apktool` / `adb` output).
+- **Java | Smali Patching Suite**:
+  - Instant Smali operations: `Edit Const`, `Invert Branch`, `NOP`, `Force Return (True/False/Void)`, and direct Smali edits.
+  - Context-aware **Inject Java...** (`SnippetInjector`) with `.method` parameter detection (`p0`, `p1`, ...) and automatic register relocation.
+  - **Replace Method with Java...** to compile clean Java method bodies directly into target Smali methods.
+  - **Patch Manager** with Active/Disabled toggles, before/after diffs, bottom-up hunk reapplication, selective Revert, and JSON Export/Import.
+- **Multi-DEX & Fast DEX-Only (`-r`) Support**: Deterministic `smali_classesN/` resolution and verified Multi-DEX round-trip patching.
+- **1-Click `Patch → Run → Logcat`**: Fast DEX-only rebuild, debug sign, `adb install -r`, launch, and filtered Logcat viewer.
+- **Build & Sign Configurator**: Custom keystore selection, 1-click debug keystore generator, V1/V2/V3 signing, zipalign, `Make Debuggable`, `Trust User CA`, and ADB device deployment.
+- **Compare APKs (`v1` vs `v2`)**: Diff classes/methods (`ADDED`/`REMOVED`/`MODIFIED`), `AndroidManifest.xml`, permissions, and exported components with side-by-side view.
+- **RE Inspector & Real Smali XREFs**: Scan URLs, secrets, crypto/SSL, native `.so` strings, and exported components; resolve DEX XREFs from Smali.
+- **Traffic Proxy (MITM) & AVD Manager**: Local HTTP/HTTPS intercept/modify/drop proxy and local Android emulator lifecycle management.
+- **Per-APK Session Persistence (`.apkspy.json`)**: Auto-save and restore patches, breakpoints, RE Inspector filters, and open tabs.
+- **1-Click `Copy Frida Hook` (`Ctrl+Shift+F`)**: Generate ready-to-paste Frida JS hooks with `.overload(...)` signatures from any Smali method.
+- **1-Click SSL Pinning & Root/Emulator Bypass Presets**: Scan DEX for OkHttp `CertificatePinner`, `TrustManager`, `HostnameVerifier`, and root/emulator checks directly from `Patch Manager`.
+- **Split APKs (`.apks` / `.xapk`)**: Extract, re-sign all splits, and deploy with `adb install-multiple`.
+- **Native `.so` JNI Symbol Bridge**: Pure-Java ELF32/ELF64 `.dynsym` parser in `RE Inspector` mapping `Java_*` exports back to Java classes.
+- **Colorized Diffs & Cross-Platform Launcher**: Green/red diff highlighting in `Compare APKs` and `Patch Manager`, plus `Launch.sh` for Linux/macOS and GitHub Release CI workflow.
+- **Keyboard Shortcuts**: `Ctrl+Shift+B`, `Ctrl+Shift+R`, `Ctrl+Shift+J`, `Ctrl+Shift+M`, `Ctrl+Shift+E`, `Ctrl+Shift+F`, `Ctrl+Shift+X`.

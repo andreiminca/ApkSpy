@@ -1,0 +1,15 @@
+{
+    android.view.View label = this.snippetView;
+    android.content.Context context = label.getContext();
+    android.content.Intent info = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+    info.setPackage(context.getPackageName());
+    String text = result.snippet.trim();
+    StringBuilder compact = new StringBuilder();
+    for (int i = 0; i < text.length() && compact.length() < 80; i++) {
+        char c = text.charAt(i);
+        if (!Character.isISOControl(c)) compact.append(c);
+    }
+    this.pageNumberView.setText(result.pageNumber);
+    this.snippetView.setText(compact.toString());
+    label.setContentDescription(info.getPackage() + ": " + compact);
+}

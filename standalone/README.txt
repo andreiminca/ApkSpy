@@ -1,4 +1,4 @@
-ApkSpy v1.1.0-rc1  |  Windows x64 Portable
+ApkSpy v1.1.0  |  Windows x64 Portable
 
 1. Extract the entire archive to a folder and run ApkSpy.exe (or drag-and-drop an APK onto ApkSpy.exe).
 2. Keep ApkSpy.exe alongside runtime/, lib/, tools/, and demo/. No separate Java installation is required.

@@ -12,7 +12,7 @@ import java.util.List;
 
 /** First-run Welcome Screen, Built-in Demo Launcher, Environment Diagnostics, and Opt-in Update Checker. */
 final class WelcomeDialog extends JDialog {
-    static final String CURRENT_VERSION = "v1.1.0-rc1";
+    static final String CURRENT_VERSION = "v1.1.0";
 
     WelcomeDialog(MainWindow mainWindow) {
         super(mainWindow, "Welcome to ApkSpy — The AI-Native Android Reverse Engineering IDE", false);

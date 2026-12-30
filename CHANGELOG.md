@@ -2,7 +2,7 @@
 
 All notable changes to **ApkSpy** are documented in this file.
 
-## [v1.1.0-rc1] - 2026-12-31
+## [v1.1.0] - 2026-12-31
 
 ### Phase 6 & 6.1 — Public Launch Preparation & Release Stabilization
 - **First-Run Experience & Diagnostics**: Added `WelcomeDialog`, `EnvironmentDiagnostics`, `Explore Demo Project` (`demo/sample.apk`), and opt-in HTTPS `UpdateChecker` (256 KB cap, repository URL validation, rate-limit handling).

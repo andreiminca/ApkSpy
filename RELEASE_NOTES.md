@@ -1,6 +1,6 @@
-# ApkSpy v1.1.0-rc1 — AI-Native Android Reverse Engineering IDE
+# ApkSpy v1.1.0 — AI-Native Android Reverse Engineering IDE
 
-> **Pre-Release Notice:** This is a **release candidate (`v1.1.0-rc1`)** intended for evaluation and beta feedback.
+> **Release Notes & Disclosures (`v1.1.0`):**
 > - The Windows executable (`ApkSpy.exe`) is **not Authenticode-signed**; Windows SmartScreen may display a warning. Verify integrity with `SHA256SUMS.txt`.
 > - **macOS** and **Linux** interactive GUIs remain experimental / partially validated (verified via CI builds; interactive GUI tested on Windows 11).
 > - The **Security Scorecard** is a static heuristic indicator and is **not** a security certification.
@@ -19,9 +19,9 @@
 - **First-Run Welcome & Demo Workspace:** Built-in `demo/sample.apk` (**Explore Demo Project**), `EnvironmentDiagnostics`, and opt-in HTTPS `UpdateChecker`.
 
 ## Installation & System Requirements
-- **Windows x64 Portable (`ApkSpy-v1.1.0-rc1-win-x64.zip`):** Extract and launch `ApkSpy.exe`. Includes bundled JetBrains Runtime (`runtime/`), JADX/Apktool libraries (`lib/`), `demo/sample.apk`, `SHA256SUMS.txt`, and CycloneDX `sbom.cdx.json`.
+- **Windows x64 Portable (`ApkSpy-v1.1.0-win-x64.zip`):** Extract and launch `ApkSpy.exe`. Includes bundled JetBrains Runtime (`runtime/`), JADX/Apktool libraries (`lib/`), `demo/sample.apk`, `SHA256SUMS.txt`, and CycloneDX `sbom.cdx.json`.
 - **External Android SDK:** Google Android SDK binaries (`adb`, `d8`, `apksigner`, `android.jar`) are **not** bundled in the public archive. Offline decompilation, CFG/Call Graph, Semantic Diff, Security Scorecard, and read-only MCP work out of the box; install Android SDK (`ANDROID_HOME`) separately for Java snippet compilation, APK rebuild/signing, and ADB/emulator workflows.
 
-## Download Verification & Beta Feedback
-- Verify `ApkSpy-v1.1.0-rc1-win-x64.zip` against `ApkSpy-v1.1.0-rc1-win-x64.zip.sha256` and `SHA256SUMS.txt`.
+## Download Verification & Feedback
+- Verify `ApkSpy-v1.1.0-win-x64.zip` against `ApkSpy-v1.1.0-win-x64.zip.sha256` and `SHA256SUMS.txt`.
 - Report issues using `BETA_TEST_GUIDE.md` and `FEEDBACK_TEMPLATE.md`.

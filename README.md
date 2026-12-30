@@ -1,116 +1,100 @@
 <p align="center">
-  <img src="docs/media/apkspy-logo.png" alt="ApkSpy Logo" width="90" />
+  <img src="docs/media/apkspy-logo.png" alt="ApkSpy Logo" width="88" />
 </p>
 
-<h1 align="center">ApkSpy</h1>
+<h1 align="center">ApkSpy — The AI-Native Android Reverse Engineering IDE</h1>
 
 <p align="center">
-  <strong>Android Reverse Engineering, Live Patching, Debugging &amp; Traffic Interception — Unified.</strong>
-</p>
-
-<p align="center">
-  <a href="https://github.com/andreiminca/ApkSpy/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Download-v1.0.0%20(Win%20x64)-38bdf8?style=for-the-badge" alt="Download v1.0.0" /></a>
-  <a href="https://github.com/andreiminca/ApkSpy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/andreiminca/ApkSpy/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI Status" /></a>
-  <a href="https://github.com/andreiminca/ApkSpy/releases"><img src="https://img.shields.io/github/downloads/andreiminca/ApkSpy/total?style=for-the-badge&color=0ea5e9" alt="Downloads" /></a>
-  <a href="https://github.com/andreiminca/ApkSpy/stargazers"><img src="https://img.shields.io/github/stars/andreiminca/ApkSpy?style=for-the-badge&color=eab308" alt="Stars" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPLv3%20%2B%20Commercial-22c55e?style=for-the-badge" alt="License" /></a>
+  <strong>Analyze. Understand. Edit. Debug. Rebuild.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/andreiminca/ApkSpy/releases/tag/v1.0.0">Download Windows x64</a> &bull;
-  <a href="#key-capabilities">Capabilities</a> &bull;
-  <a href="#quickstart">Quickstart</a> &bull;
-  <a href="#keyboard-shortcuts">Shortcuts</a> &bull;
-  <a href="#building-from-source">Build from Source</a>
+  <a href="https://github.com/andreiminca/ApkSpy/actions/workflows/ci.yml"><img src="https://github.com/andreiminca/ApkSpy/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/andreiminca/ApkSpy/actions/workflows/codeql.yml"><img src="https://github.com/andreiminca/ApkSpy/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
+  <a href="https://github.com/andreiminca/ApkSpy/releases"><img src="https://img.shields.io/badge/release-v1.1.0--rc1-blue" alt="Release v1.1.0-rc1" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-orange" alt="License AGPL-3.0" /></a>
+  <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20(exp)-lightgrey" alt="Supported Platforms" />
 </p>
 
 ---
 
+## 1. Overview
+**ApkSpy** is an integrated desktop IDE and CLI/MCP toolkit for **authorized Android Reverse Engineering, APK Analysis, Java/Smali Patching, and Mobile Security Research**. Built on top of the JADX decompiler and Apktool/R8 (`d8` + `apksigner`) toolchain, ApkSpy unifies static analysis, visual graph exploration, isolated Java-to-Smali snippet compilation, APK diffing, JDWP debugging, and an AI-native Model Context Protocol (MCP) server inside a single workspace.
+
+## 2. Authentic Screenshots
 <p align="center">
-  <img src="docs/media/apkspy-workspace.png" alt="ApkSpy Workspace" width="100%" />
+  <img src="docs/media/apkspy-workspace.png" alt="ApkSpy Dark IDE Workspace" width="90%" />
 </p>
-
----
-
-## Overview
-
-**ApkSpy** is a standalone, offline-first desktop suite for Android security researchers and mobile engineers. Built on top of [JADX](https://github.com/skylot/jadx) and [Apktool](https://github.com/iBotPeaches/Apktool), it brings decompilation, live Java-to-Smali patching, Multi-DEX rebuilding, JDWP debugging, HTTPS traffic interception, and binary inspection together in one cohesive dark workspace.
-
-Instead of switching between separate decompilers, Smali editors, build scripts, signing tools, and proxy windows, ApkSpy handles the full cycle—from static analysis to running patched code on a device—in a single workflow.
-
 <p align="center">
-  <img src="docs/media/apkspy-workflow.gif" alt="ApkSpy Patching Workflow" width="100%" />
+  <img src="docs/media/apkspy-workflow.gif" alt="ApkSpy Java to Smali Patching Workflow" width="90%" />
 </p>
 
----
+## 3. Key Capabilities
+- **Synchronized Java | Smali Editor:** Side-by-side decompiled Java and editable Smali with cursor synchronization, `Ctrl+Click` Go-to-Definition on Dalvik references, and Multi-DEX class resolution (`smali/`, `smali_classes2/`, ...).
+- **Java-to-Smali `SnippetInjector`:** Write clean Java snippets (or replace an entire method body) compiled via `javac` + `d8` + `baksmali`, automatically relocating registers and labels without full-project recompilation.
+- **Interactive CFG & Call Graph (`CfgGraphDialog`):** Dark `Graphics2D` Control Flow Graph with zoom/pan, loop/catch edge coloring, click-to-jump Smali sync, DOT/SVG export, and Call Graph resolution (`STATIC_OR_DIRECT`, `VIRTUAL_OR_INTERFACE`, `REFLECTION_DYNAMIC`).
+- **Semantic APK Diff (`ApkDiff` / `ApkDiffDialog`):** Compare two APK versions with `.line` cosmetic normalization, native `.so` change tracking, side-by-side highlighted Smali diff, and JSON/HTML export.
+- **Security Scorecard (`InspectorDialog`):** `0–100` heuristic scorecard (Grade `A–D/F`), severity distribution bars, OWASP MASVS manifest checks + Smali security indicators, and JSON/SARIF 2.1.0 export.
+- **AI-Native MCP Server (`McpServer`):** Stdio JSON-RPC 2.0 server running **read-only by default** (`method_cfg`, `call_graph`, `security_scorecard`, `snapshot_list`), with explicit `--allow-write` gating for `preview`, `apply`, `build`, and `snapshot_create`.
+- **Runtime Debugging & Traffic Proxy:** Local ADB/AVD manager, JDWP live debugger, Frida Gadget `.so` injector, and local HTTPS MITM `TrafficProxy` for authorized test devices.
 
-## Key Capabilities
+## 4. Quick Start
+1. Launch **ApkSpy** (`ApkSpy.exe` on Windows or `./jadx-gui` from `:jadx-gui:installDist`).
+2. Open **ApkSpy → Welcome & Diagnostics...** to verify JDK, Android SDK, and ADB detection.
+3. Click **Explore Demo Project** to load the bundled `demo/sample.apk` without needing an external APK.
+4. Click inside any method, inspect **CFG / Calls**, review **RE Inspector → Security Scorecard**, or run **Inject Java...** → **Patch → Run → Logcat**.
 
-- **Live Java & Smali Patching**
-  - Synchronized side-by-side **Java | Smali** view with instant instruction edits (`Edit Const`, `Invert Branch`, `NOP`, `Force Return`).
-  - **Inject Java (`Ctrl+Shift+J`)** and **Replace Method (`Ctrl+Shift+M`)**: write clean Java referencing existing method parameters (`p0`, `p1`, `p2`...); ApkSpy compiles via `javac + d8 + baksmali`, relocates registers, and splices cleanly into Dalvik Smali.
-  - Real DEX-level **Find XREFs (`Ctrl+Shift+X`)** and **`Ctrl+Click` Go-to-Definition** on Smali class/method references across the entire APK.
+## 5. Download & Installation
+- **Windows x64 Portable (`v1.1.0-rc1`):** Download `ApkSpy-v1.1.0-rc1-win-x64.zip` (~264.9 MB including bundled JBR runtime, Android SDK build-tools, `adb`, and `demo/sample.apk`), verify `SHA256SUMS.txt`, extract, and run `ApkSpy.exe`.
+  - *Note:* `ApkSpy.exe` is currently unsigned (no commercial Authenticode certificate); verify integrity via `SHA256SUMS.txt`.
+- **Build from Source (Windows / Linux / macOS):**
+  ```bash
+  # Core & CLI tests
+  ./gradlew :core:test :cli:test
 
-- **Multi-DEX, Split APKs & 1-Click Deployment**
-  - Deterministic `smali_classesN/` resolution and **Fast DEX-only (`-r`)** rebuilds for large Multi-DEX applications.
-  - **`Patch → Run → Logcat` (`Ctrl+Shift+R`)**: rebuilds, signs, installs via `adb install -r`, launches the app, and opens a filtered Logcat viewer in one action.
-  - **Split APKs (`.apks` / `.xapk`)**: extract, re-sign all splits with a single keystore, and deploy via `adb install-multiple`.
-  - **Apktool Framework Manager**: install system `framework-res.apk` packages for OEM/system APKs.
-  - **Patch Manager**: toggle patches Active/Disabled, review colorized diffs, revert individual edits, or import/export patch sets as JSON.
+  # Build GUI distribution
+  cd upstream/jadx && ./gradlew :jadx-gui:installDist
+  ```
 
-- **Bypass, Hooking & Traffic Control**
-  - **SSL Pinning & Root Bypass Presets**: scan DEX classes for `CertificatePinner`, `TrustManager`, `HostnameVerifier`, and root/emulator checks and apply bypasses in one click.
-  - **Copy Frida Hook (`Ctrl+Shift+F`)**: generate ready-to-paste Frida JavaScript hooks with exact `.overload(...)` signatures from any method.
-  - **Inject Frida Gadget (`.so`)**: bundle `libfrida-gadget.so` for non-rooted devices, patch `<clinit>` with `System.loadLibrary("frida-gadget")`, and configure Manifest permissions automatically.
-  - **Local HTTPS MITM Proxy**: intercept, inspect, modify, or drop live requests and responses, paired with 1-click `Make Debuggable` and `Trust User CA` manifest patching.
+## 6. System Requirements
+- **Minimum:** 64-bit OS, 4 GB RAM (8 GB+ recommended for large Multi-DEX APKs), JDK 21+ (if building from source or compiling Java snippets without the bundled Windows runtime).
+- **Optional (for Rebuild, ADB, Emulator):** Android SDK (`build-tools`, `platforms`, `platform-tools`), local AVD or authorized USB debugging device.
 
-- **Deep Inspection, Diffing & Debugging**
-  - **Compare APKs (`v1` vs `v2`)**: inspect added, removed, and modified classes, methods, `AndroidManifest.xml` changes, permissions, and exported components side-by-side.
-  - **RE Inspector, OWASP MASVS & Native `.so` JNI Bridge**: locate hardcoded URLs, keys, crypto APIs, exported attack surface, OWASP MASVS manifest risks, and ELF `.dynsym` `Java_*` exports with jump-to-class navigation.
-  - **Command Palette (`Ctrl+Shift+P`)**: instant keyboard-driven access to all ApkSpy tools and workflows.
-  - **JDWP Debugger & AVD Manager**: step line-by-line, inspect/edit live Dalvik registers, and manage local Android emulators and snapshots.
-  - **Persistent Workspaces**: patches, breakpoints, inspector filters, and open tabs are automatically saved per APK (`.apkspy.json`).
+## 7. Feature Matrix & Validation Status
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Java/Smali Sync, `SnippetInjector`, Multi-DEX | **Verified** | Covered by `MultiDexPatchTest`, `JavaSmaliValidationTest`, `RealWorldCorpusTest` |
+| Android Emulator E2E (`adb install`, `am start`, `logcat`) | **Verified (Windows)** | `AndroidRuntimeE2ETest` passed on `emulator-5554` (`sdk_gphone64_x86_64`) |
+| Interactive CFG & Call Graph | **Verified** | `ControlFlowGraphBuilderTest`, `CallGraphBuilderTest`, `CfgGraphDialog` |
+| Semantic APK Diff | **Verified** | `ApkDiffTest`, `ApkDiffDialog` (`.line` filtering, JSON/HTML export) |
+| Security Scorecard & Analysis Rules | **Verified (Heuristic)** | `ManifestRiskAnalyzerTest`, `AnalysisRuleTest` — *not* an OWASP MASVS certification |
+| MCP Server (`read-only` default) | **Verified** | `McpServerTest` (`method_cfg`, `call_graph`, `security_scorecard`, `snapshot_list`) |
+| Project Snapshots (SHA-256) | **Verified** | `SnapshotManagerTest` |
+| JDWP Live Debugger & HTTPS `TrafficProxy` | **Partially Verified** | `JdwpLiveTest` & `TrafficProxyTest` pass; requires authorized debuggable app / test CA |
+| macOS Interactive GUI | **Experimental** | CI build added (`macos-latest`); interactive GUI tested on Windows 11 only |
 
----
+## 8. Architecture
+- **`core/`** (`dev.apkjadx.core`): `IngestionPipeline`, `SnippetInjector`, `PatchManager`, `ApkDiff`, `ControlFlowGraphBuilder`, `CallGraphBuilder`, `ManifestRiskAnalyzer`, `SecurityAnalysisRules`, `SnapshotManager`, `TrafficProxy`, `EnvironmentDiagnostics`, `UpdateChecker`.
+- **`cli/`** (`dev.apkjadx.cli`): `McpServer` (JSON-RPC 2.0 stdio), CLI & desktop bridge checks.
+- **`upstream/jadx/jadx-gui/`**: Swing IDE (`MainWindow`, `LinkedSmali`, `CfgGraphDialog`, `ApkDiffDialog`, `InspectorDialog`, `WelcomeDialog`, `PatchesDialog`, `EmulatorDialog`, `TrafficPanel`).
 
-## Quickstart
+## 9. Supported Platforms
+- **Windows 11 x64:** Primary tested desktop & portable `.exe` target.
+- **Linux x64:** Verified via CI (`:core:test`, `:cli:test`, `:jadx-gui:installDist`); interactive GUI not tested in headless CI.
+- **macOS:** Experimental (`gui-build` in CI); interactive GUI not yet verified on physical macOS hardware.
 
-1. Download **`ApkSpy-v1.0.0-win-x64.zip`** from [**Releases**](https://github.com/andreiminca/ApkSpy/releases/tag/v1.0.0), extract it, and run **`ApkSpy.exe`**.
-2. Open an `.apk` file and toggle **`Java | Smali`** at the bottom of any class tab.
-3. Apply a patch (`Ctrl+Shift+J` / `Ctrl+Shift+M` / `Ctrl+Shift+E` or **Patches → SSL / Root Bypass...**).
-4. Press **`Ctrl+Shift+R`** to rebuild, sign, install on your connected device or emulator, and view live Logcat output.
+## 10. Known Limitations
+See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for full details on `.registers` vs `.locals` inline splicing, `v16+` register limits, static reflection/JNI resolution bounds, unsigned Windows launcher status, and in-JVM plugin isolation.
 
-### Keyboard Shortcuts
+## 11. Security & Responsible Use
+- **Authorized Use Only:** ApkSpy is intended exclusively for analyzing applications you own or have explicit authorization to test.
+- **Malicious APK Defenses:** Bounded ZIP extraction (ZIP-slip, drive/UNC paths, entry limits, byte limits), process timeouts, read-only MCP default, and 1 MB JSON-RPC request cap.
+- **Vulnerability Reporting:** See [SECURITY.md](SECURITY.md) — please report security issues privately before public disclosure.
 
-| Shortcut | Scope | Action |
-|---|---|---|
-| `Ctrl+Shift+P` | Global | **Command Palette** (quick-launch any ApkSpy tool) |
-| `Ctrl+Shift+B` | Global | **Build & Sign** APK (custom keystore / V1–V3 / Debuggable / Trust CA) |
-| `Ctrl+Shift+R` | Global | **Patch → Run → Logcat** (Fast DEX-only deploy) |
-| `Ctrl+Shift+J` | Smali Editor | **Inject Java Snippet** at current line |
-| `Ctrl+Shift+M` | Smali Editor | **Replace Method with Java** |
-| `Ctrl+Shift+E` | Smali Editor | **Edit Constant** (String / Number) |
-| `Ctrl+Shift+F` | Smali Editor | **Copy Frida Hook** to clipboard |
-| `Ctrl+Shift+X` | Smali Editor | **Find XREFs in APK** |
+## 12. Licensing & Contributing
+- **License:** ApkSpy additions are licensed under [AGPL-3.0-or-later](LICENSE); upstream JADX (`Apache-2.0`) and bundled tools (`Apktool`, `RSyntaxTextArea`, `Gson`) retain their respective licenses ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [LICENSE_AUDIT.md](LICENSE_AUDIT.md)).
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [BETA_TEST_GUIDE.md](BETA_TEST_GUIDE.md).
 
----
-
-## Building from Source
-
-**Requirements:** JDK 17+ (`JAVA_HOME` with `javac` & `keytool`) and Android SDK (`ANDROID_HOME` / `ANDROID_SDK_ROOT` with `build-tools`, `platforms`, `platform-tools`).
-
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-.\gradlew.bat :core:test
-.\Launch.cmd   # or ./Launch.sh on Linux/macOS
-```
-
----
-
-## Responsible Use
-
-ApkSpy is intended strictly for **authorized security research, debugging, and educational analysis** of Android applications you own or have explicit permission to test.
-
-## License
-
-Dual-licensed under **GNU AGPLv3** (open-source) and a **Commercial License** (for proprietary or closed-source use). See [LICENSE](LICENSE), [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## 13. Roadmap
+- **v1.1.0-rc1 (Current):** Public Release Candidate, First-Run Welcome & Diagnostics, Demo Workspace, Opt-in Update Checker.
+- **Next:** Windows Authenticode signing, Kotlin/JNI/Split-APK live emulator E2E expansion, and physical macOS/Linux GUI verification.

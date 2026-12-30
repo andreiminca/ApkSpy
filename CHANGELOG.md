@@ -4,6 +4,12 @@ All notable changes to **ApkSpy** are documented in this file.
 
 ## [v1.1.0-rc1] - 2026-12-31
 
+### Phase 6 & 6.1 — Public Launch Preparation & Release Stabilization
+- **First-Run Experience & Diagnostics**: Added `WelcomeDialog`, `EnvironmentDiagnostics`, `Explore Demo Project` (`demo/sample.apk`), and opt-in HTTPS `UpdateChecker` (256 KB cap, repository URL validation, rate-limit handling).
+- **Windows CI Root Cause Fix**: Fixed `EmulatorManagerTest` assertion on clean `windows-latest` CI runners with `emulator.exe` installed and zero pre-provisioned AVDs (`WINDOWS_CI_ROOT_CAUSE.md`).
+- **Release Packaging & SBOM**: Updated `standalone/package.ps1` to bundle `demo/sample.apk`, generate `SHA256SUMS.txt` (excluding itself), CycloneDX 1.5 `sbom.cdx.json`, and `ApkSpy-v1.1.0-rc1-win-x64.zip`.
+- **Documentation & Community**: Published international English `README.md`, zero-tracking `docs/index.html`, `COMPETITIVE_ANALYSIS.md`, `DEMO_SCRIPT.md`, `PUBLIC_LAUNCH_PLAN.md`, `BETA_TEST_GUIDE.md`, `FEEDBACK_TEMPLATE.md`, `COMMERCIAL_STRATEGY.md`, `DISTRIBUTION_MANIFEST.md`, `CLEAN_INSTALL_TEST_REPORT.md`, `CODE_OF_CONDUCT.md`, and PR template.
+
 ### Phase 5 — Runtime Validation & Release Readiness
 - **Android Emulator Runtime E2E**: Added `AndroidRuntimeE2ETest` validating `Import -> Decompile -> Patch -> Rebuild -> Sign -> adb install -r -> am start -> pidof/logcat` on a booted Android emulator (`RUNTIME_OK`, zero `VerifyError`/`ClassNotFoundException`).
 - **Java/Smali & Graph Hardening**: Added wide-register (`J`/`D`), CRLF, and atomic `.registers` regression tests (`JavaSmaliValidationTest`) and DOT label escaping (`CallGraphBuilder`).

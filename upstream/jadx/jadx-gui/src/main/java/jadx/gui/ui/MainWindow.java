@@ -1686,7 +1686,21 @@ public class MainWindow extends JFrame implements IMainWindow {
 			}
 		};
 		commandPaletteAction.putValue(Action.ACCELERATOR_KEY, javax.swing.KeyStroke.getKeyStroke("control shift P"));
+		Action welcomeAction = new AbstractAction("Welcome & Diagnostics...") {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				new WelcomeDialog(MainWindow.this).setVisible(true);
+			}
+		};
+		Action updateAction = new AbstractAction("Check for Updates...") {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				WelcomeDialog.checkUpdatesDialog(MainWindow.this);
+			}
+		};
 		studio.add(commandPaletteAction);
+		studio.add(welcomeAction);
+		studio.add(updateAction);
 		studio.addSeparator();
 		studio.add(trafficAction);
 		studio.add(avdAction);

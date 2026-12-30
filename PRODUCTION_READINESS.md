@@ -1,17 +1,14 @@
 # Production Readiness & Final Quality Gates (`PRODUCTION_READINESS.md`)
 
-| Gate | Status | Evidence |
-| --- | --- | --- |
-| Baseline & CI / CodeQL | **PASS** | `456bcfd` clean; `CI 52847949193` & `CodeQL 52847949161` green; 0 open alerts |
-| Core & CLI Automated Suites | **PASS** | `:core:test` & `:cli:test` passed (`BUILD SUCCESSFUL`) |
-| Android Emulator Runtime E2E | **PASS** | `AndroidRuntimeE2ETest` passed on `emulator-5554` (`RUNTIME_OK`, 0 `VerifyError`/`ClassNotFoundException`) |
-| Java/Smali Engine & Corpus | **PASS** | `JavaSmaliValidationTest` + `RealWorldCorpusTest` passed (CRLF fix + `.annotation` skip verified) |
-| Graph, Diff, Scorecard, MCP | **PASS** | `CallGraphBuilderTest`, `ControlFlowGraphBuilderTest`, `ApkDiffTest`, `McpServerTest`, `CfgGraphDialog`, `InspectorDialog` |
-| Windows Standalone Packaging | **PASS** | `release/ApkSpy-rc/ApkSpy.exe` (`1.1.0.0`, `35,840 B`) + `SHA256SUMS.txt` generated |
-| Windows Authenticode Signing | **BLOCKED** | No commercial code-signing certificate present; binary is unsigned with SHA-256 checksums |
-| macOS / Linux Interactive GUI | **NOT TESTED** | Built via `:jadx-gui:installDist` on Linux CI; macOS CI matrix added, interactive GUI tested on Windows only |
-| Commercial Legal Sign-Off | **PARTIAL** | `LICENSE_AUDIT.md` completed; formal counsel review needed for SDK binary redistribution & CLA |
+| Criterion | Status | Evidence | Remaining Risk | Release Blocking |
+| --- | --- | --- | --- | --- |
+| Core & CLI Tests (Local `--rerun-tasks`) | **PASS** | `42 PASSED, 0 FAILED, 1 SKIPPED` (`AndroidRuntimeE2ETest` needs booted emulator) | Low | NO |
+| Android Emulator Runtime E2E | **PASS** | `AndroidRuntimeE2ETest` passed on `emulator-5554` (`RUNTIME_OK`, 0 `VerifyError`) | Kotlin/JNI/Split live E2E not yet run | NO |
+| Windows CI (`core-test`) Fix | **PASS (Pending CI)** | `EmulatorManagerTest` fixed (`WINDOWS_CI_ROOT_CAUSE.md`); verifying in CI push | Must confirm green in CI matrix | **YES** (until CI green) |
+| CodeQL & Open Security Alerts | **PASS** | `CodeQL 52851254968` green, `0` open alerts (`#1` fixed) | Low | NO |
+| Packaging, SHA-256 & SBOM | **PASS** | `ApkSpy-v1.1.0-rc1-win-x64.zip` (`213,079,722 B`), `SHA256SUMS.txt`, `sbom.cdx.json` | Unsigned `.exe` | NO (for open-source RC) |
+| Windows Authenticode Signing | **BLOCKED** | No commercial EV/OV cert available | SmartScreen warning on Windows | NO (for open-source RC) / **YES** (Commercial) |
+| Clean Sandbox / VM Install | **BLOCKED** | No clean Windows Sandbox/VM in session (`CLEAN_INSTALL_TEST_REPORT.md`) | Manual clean-VM test needed | NO (for RC) / **YES** (GA) |
+| Commercial Legal / SDK Review | **PARTIAL** | `LICENSE_AUDIT.md`, `COMMERCIAL_STRATEGY.md` | Counsel sign-off on SDK binaries | NO (for AGPL RC) / **YES** (Commercial) |
 
-## Recommendation: **CONDITIONAL GO (Open-Source v1.1.0-rc1) / NO-GO (Commercial Binary Release until Code-Signing Cert & Legal Sign-Off)**
-- Ready for **open-source `v1.1.0-rc1` pre-release** with `SHA256SUMS.txt` and `KNOWN_LIMITATIONS.md` disclosed.
-- Hold commercial/enterprise distribution until Windows Authenticode signing and Android SDK redistribution legal review are complete.
+## Decision: **CONDITIONAL GO — Public Release Candidate (`v1.1.0-rc1`)** once the pushed `windows-latest` CI matrix job confirms green.

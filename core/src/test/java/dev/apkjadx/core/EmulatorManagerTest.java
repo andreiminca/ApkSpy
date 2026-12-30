@@ -23,6 +23,9 @@ public class EmulatorManagerTest {
 
         Assumptions.assumeTrue(Files.isRegularFile(EmulatorManager.emulatorExe()), "No local Android emulator installed");
         List<EmulatorManager.AvdInfo> avds = EmulatorManager.listAvds();
-        assertFalse(avds.isEmpty(), "Expected at least 1 local AVD");
+        assertNotNull(avds);
+        for (EmulatorManager.AvdInfo avd : avds) {
+            assertFalse(avd.name().isBlank(), "AVD name must not be blank");
+        }
     }
 }

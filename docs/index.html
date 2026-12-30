@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApkSpy — The AI-Native Android Reverse Engineering IDE</title>
+  <style>
+    :root { --bg:#0f141c; --card:#171e2b; --border:#273247; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+    header { max-width:1100px; margin:0 auto; padding:24px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:700; font-size:1.25rem; }
+    nav a { color:var(--muted); text-decoration:none; margin-left:20px; font-size:0.95rem; }
+    nav a:hover { color:var(--accent); }
+    .hero { max-width:1100px; margin:0 auto; padding:56px 20px 36px; text-align:center; }
+    .hero h1 { font-size:2.4rem; margin-bottom:12px; }
+    .hero p { color:var(--muted); max-width:720px; margin:0 auto 24px; font-size:1.1rem; }
+    .cta { display:inline-block; background:var(--accent); color:#0b1120; font-weight:700; padding:12px 24px; border-radius:8px; text-decoration:none; margin:6px; }
+    .cta.sec { background:transparent; color:var(--text); border:1px solid var(--border); }
+    .shot { max-width:960px; margin:28px auto 0; border-radius:10px; border:1px solid var(--border); width:100%; display:block; }
+    .grid { max-width:1100px; margin:32px auto; padding:0 20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:20px; }
+    .card h3 { color:var(--accent); margin-bottom:8px; font-size:1.05rem; }
+    .card p { color:var(--muted); font-size:0.95rem; }
+    section { max-width:1100px; margin:36px auto; padding:0 20px; }
+    section h2 { font-size:1.5rem; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:8px; }
+    code, pre { background:#111622; border:1px solid var(--border); border-radius:6px; padding:2px 6px; font-family:ui-monospace,Consolas,monospace; font-size:0.9rem; }
+    pre { padding:14px; overflow-x:auto; margin:12px 0; }
+    footer { max-width:1100px; margin:48px auto 24px; padding:20px; border-top:1px solid var(--border); color:var(--muted); font-size:0.9rem; text-align:center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="media/apkspy-logo.png" alt="ApkSpy" width="32" height="32" />
+      <span>ApkSpy</span>
+    </div>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#quickstart">Quick Start</a>
+      <a href="#mcp">MCP &amp; AI</a>
+      <a href="#security">Security</a>
+      <a href="https://github.com/andreiminca/ApkSpy">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>The AI-Native Android Reverse Engineering IDE</h1>
+      <p>Analyze. Understand. Edit. Debug. Rebuild. Integrated Java/Smali editing, interactive Control Flow Graphs, Semantic APK Diff, OWASP MASVS Security Scorecard, and a read-only-by-default MCP server.</p>
+      <a class="cta" href="https://github.com/andreiminca/ApkSpy/releases">Download v1.1.0-rc1</a>
+      <a class="cta sec" href="https://github.com/andreiminca/ApkSpy">View Source (AGPL-3.0)</a>
+      <img class="shot" src="media/apkspy-workspace.png" alt="ApkSpy Dark IDE Workspace" />
+    </div>
+
+    <div id="features" class="grid">
+      <div class="card"><h3>Java | Smali SnippetInjector</h3><p>Compile clean Java snippets via javac + d8 + baksmali and splice directly into Multi-DEX Smali with automatic register relocation.</p></div>
+      <div class="card"><h3>Interactive CFG &amp; Call Graph</h3><p>Explore basic blocks, conditional/loop/catch edges, and call resolution on a dark Graphics2D canvas synchronized with the Smali editor.</p></div>
+      <div class="card"><h3>Semantic APK Diff</h3><p>Compare APK versions while filtering cosmetic .line differences, tracking native .so changes, and exporting JSON or HTML reports.</p></div>
+      <div class="card"><h3>Security Scorecard</h3><p>Review a 0–100 static heuristic score, severity distribution, and OWASP MASVS manifest + Smali indicators with JSON &amp; SARIF 2.1.0 export.</p></div>
+    </div>
+
+    <section id="quickstart">
+      <h2>Quick Start &amp; Build</h2>
+      <p>Extract the Windows x64 portable package and run <code>ApkSpy.exe</code>, then open <strong>ApkSpy → Welcome &amp; Diagnostics... → Explore Demo Project</strong>. Or build from source with JDK 21+:</p>
+      <pre>./gradlew :core:test :cli:test
+cd upstream/jadx &amp;&amp; ./gradlew :jadx-gui:installDist</pre>
+    </section>
+
+    <section id="mcp">
+      <h2>MCP Integration (Read-Only by Default)</h2>
+      <p>Connect Claude Desktop, Cursor, or any MCP stdio client using <code>MCP.cmd</code>. Tools include <code>method_cfg</code>, <code>call_graph</code>, <code>security_scorecard</code>, and <code>snapshot_list</code>. Write operations require explicit <code>--allow-write</code>.</p>
+    </section>
+
+    <section id="security">
+      <h2>Security, Licensing &amp; Limitations</h2>
+      <p>ApkSpy is open-source under <strong>AGPL-3.0-or-later</strong>, built on Apache-2.0 upstream JADX and Apktool. No telemetry or tracking is included. See <code>KNOWN_LIMITATIONS.md</code> and <code>LICENSE_AUDIT.md</code> in the repository for full details.</p>
+    </section>
+  </main>
+
+  <footer>
+    ApkSpy v1.1.0-rc1 • Open-Source Android Reverse Engineering IDE • <a href="https://github.com/andreiminca/ApkSpy" style="color:var(--accent)">GitHub Repository</a>
+  </footer>
+</body>
+</html>

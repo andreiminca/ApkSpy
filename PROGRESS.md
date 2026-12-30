@@ -29,3 +29,17 @@
 - [x] Cross-platform CI matrix (`ubuntu-latest`, `windows-latest`, `macos-latest`) + `permissions: contents: read` added to `.github/workflows/ci.yml`.
 - [x] `standalone/Launcher.cs` (`1.1.0.0`) & `standalone/package.ps1` (`SHA256SUMS.txt`) verified in `release/ApkSpy-rc`.
 - [x] Release Candidate & Commercial Readiness deliverables written (`RELEASE_NOTES.md`, `RELEASE_CHECKLIST.md`, `KNOWN_LIMITATIONS.md`, `LICENSE_AUDIT.md`, `BENCHMARK_REPORT.md`, `PRODUCTION_READINESS.md`).
+
+# Phase 6 Progress Log
+
+- [x] Phase 5 committed (`2989026`) and pushed to `origin/main`; `CodeQL 52851254968` (`1m25s`), `core-test (ubuntu-latest)`, `gui-build (ubuntu-latest)`, `gui-build (windows-latest)` passed; `core-test (windows-latest)` failed in `52851255046` (pending log inspection after `macos-latest` completes).
+- [x] First-run `WelcomeDialog.java`, `EnvironmentDiagnostics.java`, and opt-in `UpdateChecker.java` implemented + unit tests (`EnvironmentDiagnosticsTest`, `UpdateCheckerTest`) passed.
+- [x] Built-in demo APK (`demo/sample.apk`) bundled into `standalone/package.ps1` (`release/ApkSpy-rc`, `264.9 MB` total, `ApkSpy.exe` `35,840 B` + `SHA256SUMS.txt` `9,989 B`).
+- [x] International English `README.md`, responsive zero-tracking GitHub Pages site (`docs/index.html`), `COMPETITIVE_ANALYSIS.md`, `DEMO_SCRIPT.md`, `PUBLIC_LAUNCH_PLAN.md`, `BETA_TEST_GUIDE.md`, `FEEDBACK_TEMPLATE.md`, `COMMERCIAL_STRATEGY.md`, `CODE_OF_CONDUCT.md`, `.github/pull_request_template.md` written.
+
+# Phase 6.1 Progress Log
+
+- [x] Diagnosed and fixed `windows-latest` CI failure (`52851255046`, `EmulatorManagerTest` on runners with `emulator.exe` and 0 AVDs) — `WINDOWS_CI_ROOT_CAUSE.md`.
+- [x] Hardened `UpdateChecker` (256 KB response cap, `andreiminca/ApkSpy` URL check, rate-limit & malformed JSON tests).
+- [x] Generated CycloneDX 1.5 `sbom.cdx.json`, `SHA256SUMS.txt`, and `ApkSpy-v1.1.0-rc1-win-x64.zip` (`213,079,722` bytes, SHA-256 `35d3bd1ba084ec6514185c4a80c8b6555dc72e1e306e087baac83fd2a14bee35`).
+- [x] Executed `--rerun-tasks` full regression suite (`42 PASSED, 0 FAILED, 1 SKIPPED` for `AndroidRuntimeE2ETest` without booted emulator; `AndroidRuntimeE2ETest` previously `PASSED` on `emulator-5554`).

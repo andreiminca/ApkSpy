@@ -12,16 +12,21 @@ import java.util.zip.ZipFile;
 public final class SplitApkSupport {
     public static final long DEFAULT_MAX_ENTRY_BYTES = 512L * 1024 * 1024;   // 512 MB per split
     public static final long DEFAULT_MAX_TOTAL_BYTES = 2048L * 1024 * 1024;  // 2 GB total
+    public static final int DEFAULT_MAX_ENTRIES = 256;
 
     public record Bundle(Path baseApk, List<Path> allApks) {}
 
     private SplitApkSupport() {}
 
     public static Bundle extractBundle(Path bundleFile, Path outDir) throws IOException {
-        return extractBundle(bundleFile, outDir, DEFAULT_MAX_ENTRY_BYTES, DEFAULT_MAX_TOTAL_BYTES);
+        return extractBundle(bundleFile, outDir, DEFAULT_MAX_ENTRY_BYTES, DEFAULT_MAX_TOTAL_BYTES, DEFAULT_MAX_ENTRIES);
     }
 
     public static Bundle extractBundle(Path bundleFile, Path outDir, long maxEntryBytes, long maxTotalBytes) throws IOException {
+        return extractBundle(bundleFile, outDir, maxEntryBytes, maxTotalBytes, DEFAULT_MAX_ENTRIES);
+    }
+
+    public static Bundle extractBundle(Path bundleFile, Path outDir, long maxEntryBytes, long maxTotalBytes, int maxEntries) throws IOException {
         Files.createDirectories(outDir);
         Path baseDir = outDir.toRealPath();
         List<Path> apks = new ArrayList<>();
@@ -36,7 +41,10 @@ public final class SplitApkSupport {
                 if (e.isDirectory() || !rawName.toLowerCase(Locale.ROOT).endsWith(".apk")) {
                     continue;
                 }
-                if (rawName.contains("..") || rawName.indexOf('\0') >= 0) {
+                if (apks.size() >= maxEntries) {
+                    throw new IOException("Split APK bundle exceeds max entry count (" + maxEntries + ")");
+                }
+                if (rawName.contains("..") || rawName.indexOf('\0') >= 0 || rawName.startsWith("/") || rawName.startsWith("\\") || rawName.matches("^[A-Za-z]:.*")) {
                     throw new IOException("Blocked suspicious zip entry: " + rawName);
                 }
                 String fileName = Path.of(rawName.replace('\\', '/')).getFileName().toString();
@@ -54,6 +62,11 @@ public final class SplitApkSupport {
                 }
                 apks.add(target);
             }
+        } catch (IOException ex) {
+            for (Path p : apks) {
+                try { Files.deleteIfExists(p); } catch (IOException ignored) {}
+            }
+            throw ex;
         }
         if (apks.isEmpty()) {
             throw new IOException("No .apk files found inside bundle: " + bundleFile.getFileName());

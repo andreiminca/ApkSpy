@@ -61,5 +61,27 @@ class SplitApkSupportTest {
         }
         assertThrows(java.io.IOException.class, () ->
                 SplitApkSupport.extractBundle(traversal, temp.resolve("out-evil")));
+
+        Path drivePath = temp.resolve("drive.apks");
+        try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(drivePath))) {
+            zos.putNextEntry(new ZipEntry("C:\\temp\\evil.apk"));
+            zos.write(new byte[]{1, 2, 3});
+            zos.closeEntry();
+        }
+        assertThrows(java.io.IOException.class, () ->
+                SplitApkSupport.extractBundle(drivePath, temp.resolve("out-drive")));
+
+        Path tooMany = temp.resolve("many.apks");
+        try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(tooMany))) {
+            for (int i = 0; i < 4; i++) {
+                zos.putNextEntry(new ZipEntry("split" + i + ".apk"));
+                zos.write(new byte[]{1, 2});
+                zos.closeEntry();
+            }
+        }
+        Path outMany = temp.resolve("out-many");
+        assertThrows(java.io.IOException.class, () ->
+                SplitApkSupport.extractBundle(tooMany, outMany, 1024, 4096, 2));
+        assertFalse(Files.exists(outMany.resolve("split0.apk")), "Partial extraction must be cleaned up on error");
     }
 }

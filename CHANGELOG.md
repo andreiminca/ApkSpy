@@ -4,6 +4,13 @@ All notable changes to **ApkSpy** are documented in this file.
 
 ## [v1.1.0] - 2026-12-30
 
+### Security & Hardening (Phase 2)
+- **CodeQL ReDoS Fix**: Eliminated exponential regex backtracking in `PatchManager`.
+- **Crash Recovery**: Atomic `.tmp` + `.bak` saves and automatic recovery on corrupted `.apkspy.json` in `SessionState`.
+- **Archive & Process Safety**: Added `DEFAULT_MAX_ENTRIES = 256`, drive/root prefix blocking, and partial extraction cleanup in `SplitApkSupport`; bounded `ThreadPoolExecutor` queues in `EmulatorDialog` and `InspectorDialog`; bounded LRU `sslCache` (`128`), `30s` `keytool` timeout, and `pool.shutdownNow()` in `TrafficProxy`.
+- **Plugin & Analyzer Hardening**: `AnalysisRuleRegistry` API versioning, duplicate ID rejection, 10s timeout, exception isolation, and `500` findings cap; `ManifestRiskAnalyzer` `Confidence` levels, `targetSdkVersion` check, JSON & SARIF 2.1.0 export.
+- **MCP Security**: Added 1 MB JSON-RPC request size cap alongside read-only default (`--allow-write` opt-in) and audit logging.
+
 ### Added
 - **Inject Frida Gadget (`.so`)**: Bundle `libfrida-gadget.so` (`arm64-v8a` / `armeabi-v7a` / `x86_64` / `x86`), auto-patch `Application` / `MainActivity` `<clinit>()` with `System.loadLibrary("frida-gadget")`, and enable `INTERNET` + `extractNativeLibs="true"` for non-rooted devices.
 - **Smali `Ctrl+Click` Go-to-Definition**: Ctrl+Click any Dalvik `Lpkg/Cls;->method(...)` reference in the Smali pane to jump directly to its target class/method.

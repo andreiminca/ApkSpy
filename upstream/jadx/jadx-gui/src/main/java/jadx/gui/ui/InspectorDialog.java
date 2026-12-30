@@ -46,11 +46,15 @@ final class InspectorDialog extends JDialog {
     private final JniModel jniModel = new JniModel();
     private final JTable jniTable = new JTable(jniModel);
     private final JLabel statusLabel = new JLabel("Ready");
-    private final java.util.concurrent.ExecutorService scanPool = java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
-        Thread t = new Thread(r, "apkspy-inspector");
-        t.setDaemon(true);
-        return t;
-    });
+    private final java.util.concurrent.ExecutorService scanPool = new java.util.concurrent.ThreadPoolExecutor(
+            1, 2, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.ArrayBlockingQueue<>(8),
+            r -> {
+                Thread t = new Thread(r, "apkspy-inspector");
+                t.setDaemon(true);
+                return t;
+            },
+            new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
 
     @Override
     public void dispose() {

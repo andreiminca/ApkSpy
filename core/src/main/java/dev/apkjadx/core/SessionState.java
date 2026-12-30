@@ -1,8 +1,7 @@
 package dev.apkjadx.core;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.file.*;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -75,12 +74,33 @@ public final class SessionState {
     }
 
     public void save(Path file) throws IOException {
-        if (file.getParent() != null) Files.createDirectories(file.getParent());
-        Files.writeString(file, toJson());
+        Path parent = file.toAbsolutePath().getParent();
+        if (parent != null) Files.createDirectories(parent);
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        Path bak = file.resolveSibling(file.getFileName() + ".bak");
+        Files.writeString(tmp, toJson());
+        if (Files.isRegularFile(file)) {
+            Files.copy(file, bak, StandardCopyOption.REPLACE_EXISTING);
+        }
+        try {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     public static SessionState load(Path file) throws IOException {
-        return fromJson(Files.readString(file));
+        try {
+            String raw = Files.readString(file);
+            if (!raw.trim().startsWith("{")) throw new IOException("Corrupted session JSON");
+            return fromJson(raw);
+        } catch (IOException ex) {
+            Path bak = file.resolveSibling(file.getFileName() + ".bak");
+            if (Files.isRegularFile(bak)) {
+                return fromJson(Files.readString(bak));
+            }
+            throw ex;
+        }
     }
 
     public static SessionState fromJson(String json) {

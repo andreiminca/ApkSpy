@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AnalysisRuleTest {
     @Test
-    void enforcesDeclaredPermissionsAndRunsBuiltinAndCustomRules() {
+    void enforcesPermissionsIsolatesExceptionsAndRejectsDuplicateIds() {
         var registry = new AnalysisRuleRegistry();
         registry.register(new AnalysisRule() {
             @Override public String id() { return "test.manifestOnly"; }
@@ -22,6 +22,20 @@ class AnalysisRuleTest {
             }
         });
 
+        assertThrows(IllegalArgumentException.class, () -> registry.register(new AnalysisRule() {
+            @Override public String id() { return "test.manifestOnly"; }
+            @Override public String name() { return "Dup"; }
+            @Override public Set<Permission> requiredPermissions() { return Set.of(); }
+            @Override public List<Finding> analyze(Context ctx) { return List.of(); }
+        }));
+
+        registry.register(new AnalysisRule() {
+            @Override public String id() { return "test.buggy"; }
+            @Override public String name() { return "Buggy Rule"; }
+            @Override public Set<Permission> requiredPermissions() { return Set.of(); }
+            @Override public List<Finding> analyze(Context ctx) { throw new RuntimeException("boom"); }
+        });
+
         var ctx = new AnalysisRule.Context(
                 "<manifest><application android:debuggable=\"true\"/></manifest>",
                 List.of(new AnalysisRule.Context.ClassSource("com.demo.A", ".class public Lcom/demo/A;")),
@@ -30,5 +44,6 @@ class AnalysisRuleTest {
         var findings = registry.runAll(ctx);
         assertTrue(findings.stream().anyMatch(f -> f.ruleId().equals("apkspy.owasp.manifest") && f.severity().equals("CRITICAL")));
         assertTrue(findings.stream().anyMatch(f -> f.ruleId().equals("test.manifestOnly")));
+        assertTrue(findings.stream().anyMatch(f -> f.ruleId().equals("test.buggy") && f.message().contains("boom")));
     }
 }

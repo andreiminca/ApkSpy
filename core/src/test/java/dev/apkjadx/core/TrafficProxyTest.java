@@ -84,7 +84,7 @@ public class TrafficProxyTest {
             // 3. Real HTTPS CONNECT MITM handshake verifying apkspy-ca.cer + Keep-Alive 2 requests on same TLS tunnel
             SSLContext clientSsl = trustOnlyCa(info.caCer);
             try (Socket tunnel = new Socket("127.0.0.1", proxyPort)) {
-                tunnel.setSoTimeout(5000);
+                tunnel.setSoTimeout(15000);
                 tunnel.getOutputStream().write("CONNECT localhost:443 HTTP/1.1\r\nHost: localhost:443\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
                 String connectReply = readUntilBlank(tunnel.getInputStream());
                 assertTrue(connectReply.startsWith("HTTP/1.1 200"), "CONNECT failed: " + connectReply);

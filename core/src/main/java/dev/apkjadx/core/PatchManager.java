@@ -352,7 +352,7 @@ public final class PatchManager {
     }
 
     private static String strField(String obj, String key) {
-        Matcher m = Pattern.compile("\"" + key + "\"\\s*:\\s*\"((?:\\\\.|[^\"])*)\"").matcher(obj);
+        Matcher m = Pattern.compile("\"" + key + "\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(obj);
         return m.find() ? unesc(m.group(1)) : "";
     }
 
@@ -370,7 +370,7 @@ public final class PatchManager {
         Matcher m = Pattern.compile("\"" + key + "\"\\s*:\\s*\\[(.*?)\\]", Pattern.DOTALL).matcher(obj);
         if (!m.find()) return List.of();
         List<String> list = new ArrayList<>();
-        Matcher item = Pattern.compile("\"((?:\\\\.|[^\"])*)\"").matcher(m.group(1));
+        Matcher item = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(m.group(1));
         while (item.find()) list.add(unesc(item.group(1)));
         return list;
     }

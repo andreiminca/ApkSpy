@@ -50,7 +50,13 @@ public final class TrafficProxy implements Closeable {
                 return t;
             },
             new ThreadPoolExecutor.CallerRunsPolicy());
-    private final ConcurrentHashMap<String, SSLContext> sslCache = new ConcurrentHashMap<>();
+    private static final int MAX_SSL_CACHE = 128;
+    private final Map<String, SSLContext> sslCache = Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, SSLContext> eldest) {
+            return size() > MAX_SSL_CACHE;
+        }
+    });
     private final AtomicInteger seq = new AtomicInteger(1);
     private volatile ServerSocket server;
     private volatile boolean running;
@@ -156,7 +162,11 @@ public final class TrafficProxy implements Closeable {
     private static void runKeytool(String... args) throws IOException, InterruptedException {
         Process p = new ProcessBuilder(args).redirectErrorStream(true).start();
         String out = new String(p.getInputStream().readAllBytes());
-        if (p.waitFor() != 0) throw new IOException("keytool failed: " + out);
+        if (!p.waitFor(30, TimeUnit.SECONDS)) {
+            p.destroyForcibly();
+            throw new IOException("keytool timed out after 30s: " + out);
+        }
+        if (p.exitValue() != 0) throw new IOException("keytool failed: " + out);
     }
 
     public void start() throws IOException {
@@ -181,6 +191,7 @@ public final class TrafficProxy implements Closeable {
         if (server != null) {
             try { server.close(); } catch (IOException ignored) {}
         }
+        pool.shutdownNow();
     }
 
     private void handleClient(Socket client) {

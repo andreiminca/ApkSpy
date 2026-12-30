@@ -53,5 +53,12 @@ class SessionStateTest {
         String effective = restoredPm.computeEffectiveSmali("pkg.Demo", base);
         assertNotNull(effective);
         assertTrue(effective.contains("const/4 v0, 0x1"));
+
+        // Save second state (creates .bak of first), corrupt primary, verify recovery from .bak
+        state.setInspectorFilter("recovered");
+        state.save(sessionFile);
+        java.nio.file.Files.writeString(sessionFile, "CORRUPTED{{{");
+        SessionState recovered = SessionState.load(sessionFile);
+        assertEquals("https://api", recovered.getInspectorFilter());
     }
 }

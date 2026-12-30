@@ -21,11 +21,15 @@ final class EmulatorDialog extends JDialog {
     private final JCheckBox headlessBox = new JCheckBox("Headless (-no-window)");
     private final JComboBox<String> snapshotBox = new JComboBox<>();
     private final JLabel statusLabel = new JLabel("Scanning AVDs…");
-    private final java.util.concurrent.ExecutorService bg = java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
-        Thread t = new Thread(r, "apkspy-avd-worker");
-        t.setDaemon(true);
-        return t;
-    });
+    private final java.util.concurrent.ExecutorService bg = new java.util.concurrent.ThreadPoolExecutor(
+            1, 2, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.ArrayBlockingQueue<>(16),
+            r -> {
+                Thread t = new Thread(r, "apkspy-avd-worker");
+                t.setDaemon(true);
+                return t;
+            },
+            new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
 
     @Override
     public void dispose() {

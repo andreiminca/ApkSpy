@@ -139,6 +139,14 @@ final class McpServer {
         var input=new BufferedReader(new InputStreamReader(System.in,StandardCharsets.UTF_8));
         try {
             for(String line;(line=input.readLine())!=null;){
+                if(line.length()>1_048_576){
+                    JsonObject errReply=new JsonObject();
+                    errReply.addProperty("jsonrpc","2.0");
+                    errReply.add("id",JsonNull.INSTANCE);
+                    errReply.add("error",gson.toJsonTree(Map.of("code",-32600,"message","Request exceeds 1MB limit")));
+                    out.println(gson.toJson(errReply));
+                    continue;
+                }
                 JsonObject reply=new JsonObject();reply.addProperty("jsonrpc","2.0");reply.add("id",JsonNull.INSTANCE);
                 try {
                     var request=JsonParser.parseString(line).getAsJsonObject();

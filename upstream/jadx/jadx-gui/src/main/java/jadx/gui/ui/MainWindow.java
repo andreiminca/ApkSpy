@@ -744,6 +744,83 @@ public class MainWindow extends JFrame implements IMainWindow {
 		BreakpointManager.saveAndExit();
 	}
 
+	private void injectFridaGadgetDialog() {
+		Path apk = currentApkPath();
+		if (apk == null) {
+			JOptionPane.showMessageDialog(this, "Open an APK first.", "Inject Frida Gadget", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		var chooser = new javax.swing.JFileChooser();
+		chooser.setDialogTitle("Select frida-gadget-*.so");
+		chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Native Shared Library (*.so)", "so"));
+		if (chooser.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		Path gadgetSo = chooser.getSelectedFile().toPath();
+		String abi = (String) JOptionPane.showInputDialog(this, "Select target ABI:", "Inject Frida Gadget",
+				JOptionPane.QUESTION_MESSAGE, null, dev.apkjadx.core.FridaGadgetInjector.SUPPORTED_ABIS.toArray(), "arm64-v8a");
+		if (abi == null) {
+			return;
+		}
+		String targetCls = JOptionPane.showInputDialog(this, "Target class for System.loadLibrary(\"frida-gadget\")\n(Leave blank to auto-detect Application / MainActivity):", "");
+		if (targetCls == null) {
+			return;
+		}
+		new javax.swing.SwingWorker<Path, Void>() {
+			@Override
+			protected Path doInBackground() throws Exception {
+				Path root = Files.createTempDirectory("apkspy-gadget-");
+				var ws = new dev.apkjadx.core.Workspace(root, root.resolve("apktool"), root.resolve("jadx"));
+				var facade = new dev.apkjadx.core.ApktoolFacade();
+				facade.decode(Files.copy(apk, root.resolve("input.apk")), ws.apktoolDir(), false);
+				dev.apkjadx.core.FridaGadgetInjector.inject(ws.apktoolDir(), gadgetSo, abi, targetCls, null);
+				Path out = apk.resolveSibling(apk.getFileName().toString().replaceFirst("(?i)\\.apk$", "-frida.apk"));
+				var cfg = new dev.apkjadx.core.SigningConfig(dev.apkjadx.core.SigningConfig.defaultDebugKeystore(),
+						"android", "debug", "android", out, true, true, true, true, null, false, false, false);
+				return facade.sign(ws, cfg);
+			}
+
+			@Override
+			protected void done() {
+				try {
+					Path signed = get();
+					JOptionPane.showMessageDialog(MainWindow.this, "Frida Gadget injected & signed:\n" + signed,
+							"Inject Frida Gadget", JOptionPane.INFORMATION_MESSAGE);
+				} catch (Exception ex) {
+					JOptionPane.showMessageDialog(MainWindow.this, ex.getMessage(), "Frida Gadget Error", JOptionPane.ERROR_MESSAGE);
+				}
+			}
+		}.execute();
+	}
+
+	private void installFrameworkDialog() {
+		var chooser = new javax.swing.JFileChooser();
+		chooser.setDialogTitle("Select Android Framework APK (e.g. framework-res.apk)");
+		chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Android APK (*.apk)", "apk"));
+		if (chooser.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		Path fw = chooser.getSelectedFile().toPath();
+		new javax.swing.SwingWorker<Void, Void>() {
+			@Override
+			protected Void doInBackground() throws Exception {
+				new dev.apkjadx.core.ApktoolFacade().installFramework(fw);
+				return null;
+			}
+
+			@Override
+			protected void done() {
+				try {
+					get();
+					JOptionPane.showMessageDialog(MainWindow.this, "Framework installed: " + fw.getFileName(),
+							"Apktool Framework", JOptionPane.INFORMATION_MESSAGE);
+				} catch (Exception ex) {
+					JOptionPane.showMessageDialog(MainWindow.this, ex.getMessage(), "Framework Error", JOptionPane.ERROR_MESSAGE);
+				}
+			}
+		}.execute();
+	}
+
 	private void installSplitBundle() {
 		var chooser = new javax.swing.JFileChooser();
 		chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Split APK Bundles (*.apks, *.xapk, *.zip)", "apks", "xapk", "zip"));
@@ -1515,12 +1592,26 @@ public class MainWindow extends JFrame implements IMainWindow {
 				installSplitBundle();
 			}
 		};
+		Action fridaGadgetAction = new AbstractAction("Inject Frida Gadget (.so)...") {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				injectFridaGadgetDialog();
+			}
+		};
+		Action frameworkAction = new AbstractAction("Install Apktool Framework...") {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				installFrameworkDialog();
+			}
+		};
 		studio.add(trafficAction);
 		studio.add(avdAction);
 		studio.add(inspectorAction);
 		studio.add(patchesAction);
 		studio.add(compareAction);
 		studio.add(splitApkAction);
+		studio.add(fridaGadgetAction);
+		studio.add(frameworkAction);
 		studio.addSeparator();
 		studio.add(patches.buildLogAction);
 		menuBar.add(studio);

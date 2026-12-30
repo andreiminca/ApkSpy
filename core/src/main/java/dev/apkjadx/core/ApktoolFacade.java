@@ -64,6 +64,9 @@ public final class ApktoolFacade {
     public void build(Path decoded, Path output) throws IOException, InterruptedException {
         run(JAVA,"-jar",jar(),"b","-f",decoded,"-o",output);
     }
+    public void installFramework(Path frameworkApk) throws IOException, InterruptedException {
+        run(JAVA, "-jar", jar(), "if", frameworkApk);
+    }
     static Path sdk() {
         Path bundled=jar().resolveSibling("sdk");
         if(Files.isDirectory(bundled)) return bundled;

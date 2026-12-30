@@ -2,6 +2,13 @@
 
 All notable changes to **ApkSpy** are documented in this file.
 
+## [v1.1.0] - 2026-12-30
+
+### Added
+- **Inject Frida Gadget (`.so`)**: Bundle `libfrida-gadget.so` (`arm64-v8a` / `armeabi-v7a` / `x86_64` / `x86`), auto-patch `Application` / `MainActivity` `<clinit>()` with `System.loadLibrary("frida-gadget")`, and enable `INTERNET` + `extractNativeLibs="true"` for non-rooted devices.
+- **Smali `Ctrl+Click` Go-to-Definition**: Ctrl+Click any Dalvik `Lpkg/Cls;->method(...)` reference in the Smali pane to jump directly to its target class/method.
+- **Apktool Framework Manager**: Install OEM/system `framework-res.apk` files from `ApkSpy → Install Apktool Framework...`.
+
 ## [v1.0.0] - 2026-12-30
 
 ### Added

@@ -10,8 +10,10 @@
 
 <p align="center">
   <a href="https://github.com/andreiminca/ApkSpy/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Download-v1.0.0%20(Win%20x64)-38bdf8?style=for-the-badge" alt="Download v1.0.0" /></a>
+  <a href="https://github.com/andreiminca/ApkSpy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/andreiminca/ApkSpy/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI Status" /></a>
+  <a href="https://github.com/andreiminca/ApkSpy/releases"><img src="https://img.shields.io/github/downloads/andreiminca/ApkSpy/total?style=for-the-badge&color=0ea5e9" alt="Downloads" /></a>
+  <a href="https://github.com/andreiminca/ApkSpy/stargazers"><img src="https://img.shields.io/github/stars/andreiminca/ApkSpy?style=for-the-badge&color=eab308" alt="Stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPLv3%20%2B%20Commercial-22c55e?style=for-the-badge" alt="License" /></a>
-  <img src="https://img.shields.io/badge/Multi--DEX-Supported-a855f7?style=for-the-badge" alt="Multi-DEX" />
 </p>
 
 <p align="center">
@@ -47,17 +49,19 @@ Instead of switching between separate decompilers, Smali editors, build scripts,
 - **Live Java & Smali Patching**
   - Synchronized side-by-side **Java | Smali** view with instant instruction edits (`Edit Const`, `Invert Branch`, `NOP`, `Force Return`).
   - **Inject Java (`Ctrl+Shift+J`)** and **Replace Method (`Ctrl+Shift+M`)**: write clean Java referencing existing method parameters (`p0`, `p1`, `p2`...); ApkSpy compiles via `javac + d8 + baksmali`, relocates registers, and splices cleanly into Dalvik Smali.
-  - Real DEX-level **Find XREFs (`Ctrl+Shift+X`)** across the entire APK.
+  - Real DEX-level **Find XREFs (`Ctrl+Shift+X`)** and **`Ctrl+Click` Go-to-Definition** on Smali class/method references across the entire APK.
 
 - **Multi-DEX, Split APKs & 1-Click Deployment**
   - Deterministic `smali_classesN/` resolution and **Fast DEX-only (`-r`)** rebuilds for large Multi-DEX applications.
   - **`Patch → Run → Logcat` (`Ctrl+Shift+R`)**: rebuilds, signs, installs via `adb install -r`, launches the app, and opens a filtered Logcat viewer in one action.
   - **Split APKs (`.apks` / `.xapk`)**: extract, re-sign all splits with a single keystore, and deploy via `adb install-multiple`.
+  - **Apktool Framework Manager**: install system `framework-res.apk` packages for OEM/system APKs.
   - **Patch Manager**: toggle patches Active/Disabled, review colorized diffs, revert individual edits, or import/export patch sets as JSON.
 
 - **Bypass, Hooking & Traffic Control**
   - **SSL Pinning & Root Bypass Presets**: scan DEX classes for `CertificatePinner`, `TrustManager`, `HostnameVerifier`, and root/emulator checks and apply bypasses in one click.
   - **Copy Frida Hook (`Ctrl+Shift+F`)**: generate ready-to-paste Frida JavaScript hooks with exact `.overload(...)` signatures from any method.
+  - **Inject Frida Gadget (`.so`)**: bundle `libfrida-gadget.so` for non-rooted devices, patch `<clinit>` with `System.loadLibrary("frida-gadget")`, and configure Manifest permissions automatically.
   - **Local HTTPS MITM Proxy**: intercept, inspect, modify, or drop live requests and responses, paired with 1-click `Make Debuggable` and `Trust User CA` manifest patching.
 
 - **Deep Inspection, Diffing & Debugging**

@@ -31,9 +31,14 @@ final class LinkedSmali {
     private final JLabel title=new JLabel(" Smali • click a method in either pane");
     private final MouseAdapter click=new MouseAdapter(){
         public void mouseClicked(MouseEvent e){
-            if(!SwingUtilities.isLeftMouseButton(e) || e.isControlDown())return;
+            if(!SwingUtilities.isLeftMouseButton(e))return;
             var from=(RSyntaxTextArea)e.getSource();
-            select(from==code,from.viewToModel2D(e.getPoint()));
+            int off=from.viewToModel2D(e.getPoint());
+            if(e.isControlDown()){
+                if(from==right)goToDefinitionAt(off);
+                return;
+            }
+            select(from==code,off);
         }
     };
     private boolean syncing;
@@ -180,6 +185,48 @@ final class LinkedSmali {
     }
     private int caretLine(){
         try{return right.getLineOfOffset(right.getCaretPosition())+1;}catch(Exception e){return 0;}
+    }
+    private void goToDefinitionAt(int offset){
+        try{
+            int line=right.getLineOfOffset(offset);
+            int s=right.getLineStartOffset(line),e=right.getLineEndOffset(line);
+            String row=right.getText(s,e-s);
+            int col=Math.max(0,Math.min(row.length(),offset-s));
+            Matcher m=Pattern.compile("L([A-Za-z0-9_/$]+);(?:->([A-Za-z0-9_$<>]+)(?:\\([^)]*\\)[^\\s,;]*)?)?").matcher(row);
+            String rawCls=null,mthName=null;
+            while(m.find()){
+                if(col>=m.start() && col<=m.end()){
+                    rawCls=m.group(1).replace('/','.');
+                    mthName=m.group(2);
+                    break;
+                }
+                if(rawCls==null){
+                    rawCls=m.group(1).replace('/','.');
+                    mthName=m.group(2);
+                }
+            }
+            if(rawCls==null)return;
+            var mw=panel.getMainWindow();
+            var decompiler=mw.getWrapper().getCurrentDecompiler().orElse(null);
+            if(decompiler==null)return;
+            for(var jc:decompiler.getClassesWithInners()){
+                if(jc.getRawName().equals(rawCls)){
+                    if(mthName!=null){
+                        for(var jm:jc.getMethods()){
+                            if(jm.getName().equals(mthName)){
+                                var node=mw.getCacheObject().getNodeCache().makeFrom(jm);
+                                mw.getTabsController().codeJump(node);
+                                return;
+                            }
+                        }
+                    }
+                    var node=mw.getCacheObject().getNodeCache().makeFrom(jc);
+                    mw.getTabsController().codeJump(node);
+                    return;
+                }
+            }
+            title.setText(" Smali • external/SDK class: "+rawCls);
+        }catch(Exception ignored){}
     }
     private void copyFridaHook(){
         int pos=right.getCaretPosition();

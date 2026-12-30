@@ -45,7 +45,19 @@ class ApkDiffTest {
                 .filter(c -> c.className().equals(target))
                 .findFirst().orElseThrow(() -> new AssertionError("Expected MainActivity in diff"));
         assertEquals(ApkDiff.Kind.MODIFIED, mainDiff.kind());
+        assertFalse(mainDiff.cosmeticOnly());
         assertTrue(mainDiff.methods().stream()
                 .anyMatch(m -> m.kind() == ApkDiff.Kind.MODIFIED && m.methodId().equals("message()Ljava/lang/String;")));
+
+        // Verify cosmetic-only detection (.line change only)
+        String s1 = ".method public foo()V\n    .line 10\n    return-void\n.end method";
+        String s2 = ".method public foo()V\n    .line 99\n    return-void\n.end method";
+        var cosmetic = new ApkDiff.MethodDiff(ApkDiff.Kind.MODIFIED, "foo()V", s1, s2);
+        assertTrue(cosmetic.cosmeticOnly());
+
+        String json = ApkDiff.toJson(diff);
+        assertTrue(json.contains("\"functionalClasses\""));
+        String html = ApkDiff.toHtml(diff);
+        assertTrue(html.contains("ApkSpy Semantic APK Diff"));
     }
 }

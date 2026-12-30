@@ -27,6 +27,7 @@ final class ApkDiffDialog extends JDialog {
     private final JTextField v2Field = new JTextField(30);
     private final JButton compareBtn = new JButton("Compare APKs");
     private final JComboBox<String> kindFilter = new JComboBox<>(new String[]{"All", "MODIFIED", "ADDED", "REMOVED"});
+    private final JCheckBox hideCosmeticBox = new JCheckBox("Hide Cosmetic (.line) Diffs", true);
     private final JTextField searchField = new JTextField(18);
     private final ClassDiffModel classModel = new ClassDiffModel();
     private final JTable classTable = new JTable(classModel);
@@ -34,6 +35,7 @@ final class ApkDiffDialog extends JDialog {
     private final RSyntaxTextArea manifestV1 = new RSyntaxTextArea();
     private final RSyntaxTextArea manifestV2 = new RSyntaxTextArea();
     private final JLabel statusLabel = new JLabel("Select APK v1 and APK v2, then click Compare APKs.");
+    private ApkDiff.Result lastResult;
 
     ApkDiffDialog(MainWindow mainWindow, Path currentApk) {
         super(mainWindow, "ApkSpy — Compare APKs (v1 vs v2)", false);
@@ -90,14 +92,23 @@ final class ApkDiffDialog extends JDialog {
         var filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         filterBar.add(new JLabel("Change:"));
         filterBar.add(kindFilter);
+        filterBar.add(hideCosmeticBox);
         filterBar.add(new JLabel("Class Filter:"));
         filterBar.add(searchField);
         var diffBtn = new JButton("Side-by-Side Diff");
         diffBtn.addActionListener(e -> openSelectedDiff());
         filterBar.add(diffBtn);
+        var jsonBtn = new JButton("Export JSON...");
+        jsonBtn.addActionListener(e -> exportDiff(true));
+        var htmlBtn = new JButton("Export HTML...");
+        htmlBtn.addActionListener(e -> exportDiff(false));
+        filterBar.add(jsonBtn);
+        filterBar.add(htmlBtn);
 
-        Runnable applyFilter = () -> classModel.setFilter((String) kindFilter.getSelectedItem(), searchField.getText());
+        Runnable applyFilter = () -> classModel.setFilter(
+                (String) kindFilter.getSelectedItem(), searchField.getText(), hideCosmeticBox.isSelected());
         kindFilter.addActionListener(e -> applyFilter.run());
+        hideCosmeticBox.addActionListener(e -> applyFilter.run());
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { applyFilter.run(); }
             public void removeUpdate(DocumentEvent e) { applyFilter.run(); }
@@ -181,13 +192,16 @@ final class ApkDiffDialog extends JDialog {
                 compareBtn.setEnabled(true);
                 try {
                     ApkDiff.Result res = get();
+                    lastResult = res;
                     classModel.setAll(res.classes());
                     showManifest(res.manifest());
                     long add = res.classes().stream().filter(c -> c.kind() == ApkDiff.Kind.ADDED).count();
                     long rem = res.classes().stream().filter(c -> c.kind() == ApkDiff.Kind.REMOVED).count();
                     long mod = res.classes().stream().filter(c -> c.kind() == ApkDiff.Kind.MODIFIED).count();
-                    statusLabel.setText(String.format("Diff complete: %d modified, %d added, %d removed classes | Manifest %s",
-                            mod, add, rem, res.manifest().changed() ? "CHANGED" : "unchanged"));
+                    statusLabel.setText(String.format(
+                            "Semantic Diff: %d functional, %d cosmetic | %d modified, %d added, %d removed | Native .so: %d | Manifest %s",
+                            res.functionalClassCount(), res.cosmeticClassCount(), mod, add, rem,
+                            res.nativeLibChangeCount(), res.manifest().changed() ? "CHANGED" : "unchanged"));
                 } catch (Exception ex) {
                     statusLabel.setText("Diff failed");
                     JOptionPane.showMessageDialog(ApkDiffDialog.this, ex.getMessage(), "Compare APKs Error", JOptionPane.ERROR_MESSAGE);
@@ -294,25 +308,46 @@ final class ApkDiffDialog extends JDialog {
         } catch (Exception ignored) {}
     }
 
+    private void exportDiff(boolean json) {
+        if (lastResult == null) {
+            JOptionPane.showMessageDialog(this, "Run Compare APKs first.", "Export Diff", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        var chooser = new JFileChooser();
+        chooser.setSelectedFile(new java.io.File(json ? "apk-diff.json" : "apk-diff.html"));
+        if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try {
+                String content = json ? ApkDiff.toJson(lastResult) : ApkDiff.toHtml(lastResult);
+                Files.writeString(chooser.getSelectedFile().toPath(), content);
+                statusLabel.setText("Exported diff report to " + chooser.getSelectedFile().getName());
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Export Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
     private static final class ClassDiffModel extends AbstractTableModel {
         private List<ApkDiff.ClassDiff> all = List.of();
         private List<ApkDiff.ClassDiff> filtered = List.of();
         private String kind = "All";
         private String query = "";
+        private boolean hideCosmetic = true;
 
         void setAll(List<ApkDiff.ClassDiff> list) {
             this.all = list;
             refilter();
         }
 
-        void setFilter(String kind, String query) {
+        void setFilter(String kind, String query, boolean hideCosmetic) {
             this.kind = kind == null ? "All" : kind;
             this.query = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+            this.hideCosmetic = hideCosmetic;
             refilter();
         }
 
         private void refilter() {
             filtered = all.stream().filter(c -> {
+                if (hideCosmetic && c.cosmeticOnly()) return false;
                 if (!"All".equals(kind) && !c.kind().name().equals(kind)) return false;
                 return query.isEmpty() || c.className().toLowerCase(Locale.ROOT).contains(query);
             }).toList();
@@ -324,12 +359,13 @@ final class ApkDiffDialog extends JDialog {
         }
 
         @Override public int getRowCount() { return filtered.size(); }
-        @Override public int getColumnCount() { return 3; }
+        @Override public int getColumnCount() { return 4; }
         @Override public String getColumnName(int col) {
             return switch (col) {
                 case 0 -> "Change";
                 case 1 -> "Class";
-                default -> "Methods Summary";
+                case 2 -> "Methods Summary";
+                default -> "Semantic";
             };
         }
         @Override public Object getValueAt(int row, int col) {
@@ -337,7 +373,8 @@ final class ApkDiffDialog extends JDialog {
             return switch (col) {
                 case 0 -> c.kind().name();
                 case 1 -> c.className();
-                default -> c.summary();
+                case 2 -> c.summary();
+                default -> c.cosmeticOnly() ? "Cosmetic (.line)" : "Functional";
             };
         }
     }

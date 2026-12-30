@@ -1,5 +1,6 @@
 package jadx.gui.ui;
 
+import dev.apkjadx.core.AnalysisRule;
 import dev.apkjadx.core.ElfSymbolScanner;
 import dev.apkjadx.core.ManifestRiskAnalyzer;
 import jadx.api.JavaClass;
@@ -45,6 +46,11 @@ final class InspectorDialog extends JDialog {
     private final JTable table = new JTable(model);
     private final JniModel jniModel = new JniModel();
     private final JTable jniTable = new JTable(jniModel);
+    private final ScorecardPanel scorecardPanel = new ScorecardPanel();
+    private final SecurityModel securityModel = new SecurityModel();
+    private final JTable securityTable = new JTable(securityModel);
+    private volatile List<ManifestRiskAnalyzer.RiskFinding> lastManifestFindings = List.of();
+    private volatile String lastManifestXml = "";
     private final JLabel statusLabel = new JLabel("Ready");
     private final java.util.concurrent.ExecutorService scanPool = new java.util.concurrent.ThreadPoolExecutor(
             1, 2, 30L, java.util.concurrent.TimeUnit.SECONDS,
@@ -69,6 +75,7 @@ final class InspectorDialog extends JDialog {
         setLocationRelativeTo(mainWindow);
 
         var tabs = new JTabbedPane();
+        tabs.addTab("Security Scorecard", buildScorecardTab());
         tabs.addTab("Strings, URLs, Secrets & .so", buildFindingsTab());
         tabs.addTab("Components & Attack Surface", buildAttackSurfaceTab());
         tabs.addTab("Native (.so) JNI Symbols", buildJniTab());
@@ -257,10 +264,15 @@ final class InspectorDialog extends JDialog {
                 sb.append('\n').append(ManifestRiskAnalyzer.formatReport(manifestXml));
             }
             String report = sb.toString();
+            List<ManifestRiskAnalyzer.RiskFinding> riskList = manifestXml != null ? ManifestRiskAnalyzer.analyze(manifestXml) : List.of();
+            String safeXml = manifestXml != null ? manifestXml : "";
             SwingUtilities.invokeLater(() -> {
+                lastManifestXml = safeXml;
+                lastManifestFindings = riskList;
                 compModel.setRows(comps);
                 manifestArea.setText(report);
                 manifestArea.setCaretPosition(0);
+                refreshScorecard(riskList, List.of());
             });
         });
     }
@@ -334,9 +346,11 @@ final class InspectorDialog extends JDialog {
                     }
                 }
             } catch (Exception ignored) {}
+            List<AnalysisRule.Finding> codeSecFindings = runSecurityRules(found);
             SwingUtilities.invokeLater(() -> {
                 model.setAll(found);
                 jniModel.setRows(jniFound);
+                refreshScorecard(lastManifestFindings, codeSecFindings);
                 statusLabel.setText("Found " + found.size() + " items & " + jniFound.size() + " .so symbols (double-click to jump)");
             });
         });
@@ -439,6 +453,187 @@ final class InspectorDialog extends JDialog {
                 case 2 -> e.exported() ? "TRUE" : "false";
                 case 3 -> e.permission();
                 default -> "";
+            };
+        }
+    }
+
+    private JPanel buildScorecardTab() {
+        var panel = new JPanel(new BorderLayout(8, 8));
+        panel.setBorder(new EmptyBorder(6, 6, 6, 6));
+
+        var actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+        var jsonBtn = new JButton("Export JSON...");
+        jsonBtn.addActionListener(e -> exportSecurityReport(false));
+        var sarifBtn = new JButton("Export SARIF...");
+        sarifBtn.addActionListener(e -> exportSecurityReport(true));
+        actions.add(jsonBtn);
+        actions.add(sarifBtn);
+
+        var header = new JPanel(new BorderLayout());
+        header.add(scorecardPanel, BorderLayout.CENTER);
+        header.add(actions, BorderLayout.SOUTH);
+
+        securityTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        securityTable.getColumnModel().getColumn(0).setMaxWidth(90);
+        securityTable.getColumnModel().getColumn(1).setMaxWidth(155);
+        securityTable.getColumnModel().getColumn(2).setMaxWidth(135);
+        securityTable.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    SecurityRow row = securityModel.getAt(securityTable.getSelectedRow());
+                    if (row != null) jumpToClassName(row.location());
+                }
+            }
+        });
+
+        panel.add(header, BorderLayout.NORTH);
+        panel.add(new JScrollPane(securityTable), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void exportSecurityReport(boolean sarif) {
+        var chooser = new JFileChooser();
+        chooser.setSelectedFile(new java.io.File(sarif ? "apkspy-security.sarif.json" : "apkspy-security.json"));
+        if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try {
+                String out = sarif ? ManifestRiskAnalyzer.toSarif(lastManifestXml) : ManifestRiskAnalyzer.toJson(lastManifestXml);
+                java.nio.file.Files.writeString(chooser.getSelectedFile().toPath(), out);
+                statusLabel.setText("Exported security report to " + chooser.getSelectedFile().getName());
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Export Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    private List<AnalysisRule.Finding> runSecurityRules(List<Finding> findings) {
+        List<AnalysisRule.Finding> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Finding f : findings) {
+            if ("Crypto / SSL".equals(f.category()) && seen.add("crypto:" + f.location())) {
+                out.add(new AnalysisRule.Finding("apkspy.crypto.indicator", "MEDIUM", f.location(), f.snippet()));
+            } else if ("Secrets / Keys".equals(f.category()) && seen.add("secret:" + f.location())) {
+                out.add(new AnalysisRule.Finding("apkspy.secret.indicator", "HIGH", f.location(), f.snippet()));
+            } else if ("Dynamic / Native".equals(f.category()) && seen.add("dyn:" + f.location())) {
+                out.add(new AnalysisRule.Finding("apkspy.dynamic.exec", "MEDIUM", f.location(), f.snippet()));
+            }
+            if (out.size() >= 500) break;
+        }
+        return out;
+    }
+
+    private void refreshScorecard(List<ManifestRiskAnalyzer.RiskFinding> manifestFindings, List<AnalysisRule.Finding> codeFindings) {
+        List<SecurityRow> rows = new ArrayList<>();
+        int crit = 0, high = 0, med = 0, low = 0;
+        for (var mf : manifestFindings) {
+            switch (mf.severity()) {
+                case CRITICAL -> crit++;
+                case HIGH -> high++;
+                case MEDIUM -> med++;
+                case INFO -> low++;
+            }
+            rows.add(new SecurityRow(mf.severity().name(), mf.ruleId(), mf.masvsId(), mf.affectedComponent(), mf.title() + " — " + mf.detail()));
+        }
+        for (var cf : codeFindings) {
+            if ("HIGH".equalsIgnoreCase(cf.severity())) high++;
+            else if ("MEDIUM".equalsIgnoreCase(cf.severity())) med++;
+            else low++;
+            rows.add(new SecurityRow(cf.severity(), cf.ruleId(), "MASVS-CODE", cf.location(), cf.message()));
+        }
+        int score = Math.max(0, 100 - crit * 20 - high * 10 - med * 4 - low);
+        scorecardPanel.updateCounts(score, crit, high, med, low);
+        securityModel.setRows(rows);
+    }
+
+    private record SecurityRow(String severity, String ruleId, String standard, String location, String detail) {}
+
+    private static final class ScorecardPanel extends JPanel {
+        private int score = 100, crit, high, med, low;
+
+        ScorecardPanel() {
+            setPreferredSize(new Dimension(960, 128));
+            setBackground(new Color(0x151920));
+            setBorder(BorderFactory.createLineBorder(new Color(0x283142)));
+        }
+
+        void updateCounts(int score, int crit, int high, int med, int low) {
+            this.score = score;
+            this.crit = crit;
+            this.high = high;
+            this.med = med;
+            this.low = low;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            // Gauge ring
+            int cx = 24, cy = 18, sz = 90;
+            g2.setStroke(new BasicStroke(10f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.setColor(new Color(0x252D3D));
+            g2.drawOval(cx, cy, sz, sz);
+            Color gradeCol = score >= 80 ? new Color(0x4ADE80) : score >= 55 ? new Color(0xFACC15) : new Color(0xF87171);
+            g2.setColor(gradeCol);
+            g2.drawArc(cx, cy, sz, sz, 90, -(int) Math.round(360.0 * score / 100.0));
+
+            g2.setColor(new Color(0xE2E8F0));
+            g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
+            String scoreStr = String.valueOf(score);
+            FontMetrics fm = g2.getFontMetrics();
+            g2.drawString(scoreStr, cx + (sz - fm.stringWidth(scoreStr)) / 2, cy + 52);
+            g2.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
+            g2.setColor(new Color(0x94A3B8));
+            String grade = score >= 90 ? "Grade A" : score >= 75 ? "Grade B" : score >= 55 ? "Grade C" : "Grade D/F";
+            g2.drawString(grade, cx + 22, cy + 70);
+
+            // Severity bars
+            int bx = 148, bw = Math.max(220, getWidth() - 180);
+            int total = Math.max(1, crit + high + med + low);
+            drawBar(g2, bx, 20, bw, "CRITICAL", crit, total, new Color(0xEF4444));
+            drawBar(g2, bx, 46, bw, "HIGH", high, total, new Color(0xF97316));
+            drawBar(g2, bx, 72, bw, "MEDIUM", med, total, new Color(0xFACC15));
+            drawBar(g2, bx, 98, bw, "LOW / INFO", low, total, new Color(0x38BDF8));
+            g2.dispose();
+        }
+
+        private static void drawBar(Graphics2D g2, int x, int y, int maxW, String label, int count, int total, Color col) {
+            g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+            g2.setColor(new Color(0xCBD5E1));
+            g2.drawString(label + " (" + count + ")", x, y + 12);
+            int barX = x + 115, barW = Math.max(80, maxW - 125);
+            g2.setColor(new Color(0x232B3A));
+            g2.fillRoundRect(barX, y + 2, barW, 12, 6, 6);
+            int fillW = count == 0 ? 0 : Math.max(8, (int) Math.round((double) barW * count / total));
+            g2.setColor(col);
+            g2.fillRoundRect(barX, y + 2, fillW, 12, 6, 6);
+        }
+    }
+
+    private static final class SecurityModel extends AbstractTableModel {
+        private static final String[] COLS = {"Severity", "Rule ID", "Standard", "Location", "Detail"};
+        private final List<SecurityRow> rows = new ArrayList<>();
+
+        void setRows(List<SecurityRow> list) {
+            rows.clear();
+            rows.addAll(list);
+            fireTableDataChanged();
+        }
+
+        SecurityRow getAt(int r) { return r >= 0 && r < rows.size() ? rows.get(r) : null; }
+        @Override public int getRowCount() { return rows.size(); }
+        @Override public int getColumnCount() { return COLS.length; }
+        @Override public String getColumnName(int c) { return COLS[c]; }
+        @Override public Object getValueAt(int r, int c) {
+            SecurityRow row = rows.get(r);
+            return switch (c) {
+                case 0 -> row.severity();
+                case 1 -> row.ruleId();
+                case 2 -> row.standard();
+                case 3 -> row.location();
+                default -> row.detail();
             };
         }
     }

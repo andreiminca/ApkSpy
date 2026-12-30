@@ -4,6 +4,13 @@ All notable changes to **ApkSpy** are documented in this file.
 
 ## [v1.1.0] - 2026-12-30
 
+### Phase 3 — Advanced Reverse Engineering & Visual IDE
+- **Java/Smali Engine Hardening**: Added Dalvik 4-bit register boundary validation (`v16+` guard) and missing `.locals` insertion in `SnippetInjector`, plus `JavaSmaliValidationTest` and `JAVA_SMALI_VALIDATION.md`.
+- **Interactive CFG & Call Graph Viewer**: Added `CfgGraphDialog` (dark `Graphics2D` canvas with layered basic blocks, color-coded branch/loop/catch edges, zoom/pan, click-to-jump Smali sync, SVG/DOT export, and Call Graph resolution table).
+- **Semantic APK Diff**: Added Smali `.line` normalization, `cosmeticOnly` filtering, native `.so` change tracking, JSON/HTML export, and `Hide Cosmetic (.line) Diffs` UI controls in `ApkDiffDialog`.
+- **Security Scorecard & Analysis Rules**: Added `SecurityAnalysisRules` (`InsecureCryptoRule`, `InsecureWebViewRule`, `InsecureRandomRule`, `SensitiveLoggingRule`) and a visual `Security Scorecard` tab (0–100 gauge, severity bars, JSON/SARIF export) in `InspectorDialog`.
+- **Project Snapshots**: Added `SnapshotManager` with SHA-256 integrity verification and rollback support.
+
 ### Security & Hardening (Phase 2)
 - **CodeQL ReDoS Fix**: Eliminated exponential regex backtracking in `PatchManager`.
 - **Crash Recovery**: Atomic `.tmp` + `.bak` saves and automatic recovery on corrupted `.apkspy.json` in `SessionState`.

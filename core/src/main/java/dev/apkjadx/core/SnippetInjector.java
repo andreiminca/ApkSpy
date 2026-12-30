@@ -287,23 +287,39 @@ public final class SnippetInjector {
         if (mEnd < 0 || targetLineIndex >= mEnd) throw new IOException("Malformed .method block");
 
         int id = SEQ.getAndIncrement();
-        if (localsIdx >= 0 && snippet.localsNeeded() > 0) {
-            Matcher lm = LOCALS_LINE.matcher(lines.get(localsIdx));
-            if (lm.matches()) {
-                lines.set(localsIdx, lm.group(1) + ".locals " + (existingLocals + snippet.localsNeeded()) + lm.group(4));
-            }
-        }
-
+        int totalLocals = existingLocals + snippet.localsNeeded();
         List<String> relocated = new ArrayList<>(snippet.instructions().size() + 2);
         relocated.add("    # ApkSpy Java snippet #" + id);
         for (String instr : snippet.instructions()) {
             String shifted = shiftRegisters(instr, existingLocals);
             shifted = LABEL_PAT.matcher(shifted).replaceAll(":apkspy_" + id + "_$1");
+            validateShiftedInstruction(shifted);
             relocated.add(shifted);
+        }
+
+        if (localsIdx >= 0 && snippet.localsNeeded() > 0) {
+            Matcher lm = LOCALS_LINE.matcher(lines.get(localsIdx));
+            if (lm.matches()) {
+                lines.set(localsIdx, lm.group(1) + ".locals " + totalLocals + lm.group(4));
+            }
+        } else if (localsIdx < 0 && snippet.localsNeeded() > 0) {
+            lines.add(mStart + 1, "    .locals " + snippet.localsNeeded());
+            if (targetLineIndex >= mStart) targetLineIndex++;
+            mEnd++;
         }
         int insertAt = Math.min(targetLineIndex + 1, mEnd);
         lines.addAll(insertAt, relocated);
         return String.join("\n", lines);
+    }
+
+    private static void validateShiftedInstruction(String instr) throws IOException {
+        Matcher m = VREG_PAT.matcher(instr);
+        while (m.find()) {
+            int reg = Integer.parseInt(m.group(1));
+            if (reg >= 16) {
+                throw new IOException("Register budget exceeded (v" + reg + " >= v16) for inline splice. Use 'Replace Method with Java...' instead.");
+            }
+        }
     }
 
     private static String shiftRegisters(String line, int offset) {

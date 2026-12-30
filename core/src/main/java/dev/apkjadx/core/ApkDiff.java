@@ -5,27 +5,43 @@ import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
 import jadx.api.ResourceFile;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
-/** Fast structural diff between two APKs: classes, methods, AndroidManifest.xml, permissions, and exported components. */
+/** Semantic APK diff engine: classes, methods (functional vs cosmetic), Manifest, permissions, resources & native libs. */
 public final class ApkDiff {
     public enum Kind { ADDED, REMOVED, MODIFIED }
 
-    public record MethodDiff(Kind kind, String methodId, String v1Smali, String v2Smali) {}
+    public record MethodDiff(Kind kind, String methodId, String v1Smali, String v2Smali, boolean cosmeticOnly) {
+        public MethodDiff(Kind kind, String methodId, String v1Smali, String v2Smali) {
+            this(kind, methodId, v1Smali, v2Smali,
+                    kind == Kind.MODIFIED && normalizeSmali(v1Smali).equals(normalizeSmali(v2Smali)));
+        }
+    }
 
-    public record ClassDiff(Kind kind, String className, String v1Smali, String v2Smali, List<MethodDiff> methods) {
+    public record ClassDiff(Kind kind, String className, String v1Smali, String v2Smali, List<MethodDiff> methods, boolean cosmeticOnly) {
+        public ClassDiff(Kind kind, String className, String v1Smali, String v2Smali, List<MethodDiff> methods) {
+            this(kind, className, v1Smali, v2Smali, methods,
+                    kind == Kind.MODIFIED && !methods.isEmpty() && methods.stream().allMatch(MethodDiff::cosmeticOnly));
+        }
+
         public String summary() {
             if (kind == Kind.ADDED) return "New class (" + methods.size() + " methods)";
             if (kind == Kind.REMOVED) return "Removed class (" + methods.size() + " methods)";
             long add = methods.stream().filter(m -> m.kind() == Kind.ADDED).count();
             long rem = methods.stream().filter(m -> m.kind() == Kind.REMOVED).count();
             long mod = methods.stream().filter(m -> m.kind() == Kind.MODIFIED).count();
-            return "+" + add + " / -" + rem + " / ~" + mod + " methods";
+            String base = "+" + add + " / -" + rem + " / ~" + mod + " methods";
+            return cosmeticOnly ? base + " [cosmetic/debug only]" : base;
         }
     }
+
+    public record ResourceDiff(Kind kind, String path, boolean nativeLib) {}
 
     public record ManifestDiff(
             String v1Xml,
@@ -40,7 +56,29 @@ public final class ApkDiff {
         }
     }
 
-    public record Result(Path v1Apk, Path v2Apk, ManifestDiff manifest, List<ClassDiff> classes) {}
+    public record Result(
+            Path v1Apk,
+            Path v2Apk,
+            ManifestDiff manifest,
+            List<ClassDiff> classes,
+            List<ResourceDiff> resources
+    ) {
+        public Result(Path v1Apk, Path v2Apk, ManifestDiff manifest, List<ClassDiff> classes) {
+            this(v1Apk, v2Apk, manifest, classes, List.of());
+        }
+
+        public long functionalClassCount() {
+            return classes.stream().filter(c -> !c.cosmeticOnly()).count();
+        }
+
+        public long cosmeticClassCount() {
+            return classes.stream().filter(ClassDiff::cosmeticOnly).count();
+        }
+
+        public long nativeLibChangeCount() {
+            return resources.stream().filter(ResourceDiff::nativeLib).count();
+        }
+    }
 
     private static final Pattern PERM_PAT = Pattern.compile("<uses-permission[^>]*android:name=\"([^\"]+)\"");
     private static final Pattern COMP_PAT = Pattern.compile("<(activity|service|receiver|provider)\\b([^>]*)>(.*?)</\\1>|<((?:activity|service|receiver|provider))\\b([^>]*)/>", Pattern.DOTALL);
@@ -48,6 +86,21 @@ public final class ApkDiff {
     private static final Pattern EXPORTED_ATTR = Pattern.compile("android:exported=\"([^\"]+)\"");
 
     private ApkDiff() {}
+
+    public static String normalizeSmali(String smali) {
+        if (smali == null || smali.isEmpty()) return "";
+        var sb = new StringBuilder();
+        for (String line : smali.split("\n", -1)) {
+            String t = line.trim();
+            if (t.isEmpty() || t.startsWith(".line ") || t.startsWith(".local ")
+                    || t.startsWith(".end local ") || t.startsWith(".restart local ")
+                    || t.equals(".prologue") || t.startsWith("#")) {
+                continue;
+            }
+            sb.append(t).append('\n');
+        }
+        return sb.toString();
+    }
 
     public static Result compare(Path v1Apk, Path v2Apk) {
         Snapshot s1 = loadSnapshot(v1Apk);
@@ -83,7 +136,79 @@ public final class ApkDiff {
             }
         }
         classDiffs.sort(Comparator.comparing(ClassDiff::kind).thenComparing(ClassDiff::className));
-        return new Result(v1Apk, v2Apk, manifestDiff, classDiffs);
+
+        List<ResourceDiff> resDiffs = diffResources(v1Apk, v2Apk);
+        return new Result(v1Apk, v2Apk, manifestDiff, classDiffs, resDiffs);
+    }
+
+    private static List<ResourceDiff> diffResources(Path v1Apk, Path v2Apk) {
+        Map<String, Long> r1 = readZipEntryCrcs(v1Apk);
+        Map<String, Long> r2 = readZipEntryCrcs(v2Apk);
+        TreeSet<String> all = new TreeSet<>();
+        all.addAll(r1.keySet());
+        all.addAll(r2.keySet());
+        List<ResourceDiff> out = new ArrayList<>();
+        for (String p : all) {
+            if (p.matches("classes\\d*\\.dex") || p.startsWith("META-INF/")) continue;
+            boolean isNative = p.endsWith(".so");
+            Long c1 = r1.get(p);
+            Long c2 = r2.get(p);
+            if (c1 == null) out.add(new ResourceDiff(Kind.ADDED, p, isNative));
+            else if (c2 == null) out.add(new ResourceDiff(Kind.REMOVED, p, isNative));
+            else if (!c1.equals(c2)) out.add(new ResourceDiff(Kind.MODIFIED, p, isNative));
+        }
+        return out;
+    }
+
+    private static Map<String, Long> readZipEntryCrcs(Path apk) {
+        Map<String, Long> map = new HashMap<>();
+        try (ZipFile zip = new ZipFile(apk.toFile())) {
+            Enumeration<? extends ZipEntry> e = zip.entries();
+            while (e.hasMoreElements()) {
+                ZipEntry ze = e.nextElement();
+                if (!ze.isDirectory()) map.put(ze.getName(), ze.getCrc() ^ ze.getSize());
+            }
+        } catch (IOException ignored) {}
+        return map;
+    }
+
+    public static String toJson(Result r) {
+        var sb = new StringBuilder("{\n");
+        sb.append("  \"functionalClasses\": ").append(r.functionalClassCount()).append(",\n");
+        sb.append("  \"cosmeticClasses\": ").append(r.cosmeticClassCount()).append(",\n");
+        sb.append("  \"resourceChanges\": ").append(r.resources().size()).append(",\n");
+        sb.append("  \"nativeLibChanges\": ").append(r.nativeLibChangeCount()).append(",\n");
+        sb.append("  \"manifestChanged\": ").append(r.manifest().changed()).append(",\n");
+        sb.append("  \"classes\": [");
+        for (int i = 0; i < r.classes().size(); i++) {
+            var c = r.classes().get(i);
+            if (i > 0) sb.append(", ");
+            sb.append("{\"kind\": \"").append(c.kind().name()).append("\", \"className\": \"")
+                    .append(esc(c.className())).append("\", \"cosmeticOnly\": ").append(c.cosmeticOnly())
+                    .append(", \"summary\": \"").append(esc(c.summary())).append("\"}");
+        }
+        return sb.append("]\n}").toString();
+    }
+
+    public static String toHtml(Result r) {
+        var sb = new StringBuilder("""
+                <!doctype html><html><head><meta charset="utf-8"><title>ApkSpy Semantic Diff</title>
+                <style>body{font-family:sans-serif;background:#151920;color:#d7e2ee;padding:24px}
+                table{border-collapse:collapse;width:100%}th,td{border:1px solid #363e4e;padding:8px;text-align:left}
+                .MODIFIED{color:#38bdf8}.ADDED{color:#4ade80}.REMOVED{color:#f87171}</style></head><body>
+                """);
+        sb.append("<h1>ApkSpy Semantic APK Diff</h1>")
+                .append("<p>Functional classes: ").append(r.functionalClassCount())
+                .append(" | Cosmetic-only: ").append(r.cosmeticClassCount())
+                .append(" | Resources: ").append(r.resources().size())
+                .append(" | Native (.so): ").append(r.nativeLibChangeCount()).append("</p>")
+                .append("<table><tr><th>Kind</th><th>Class</th><th>Summary</th></tr>");
+        for (var c : r.classes()) {
+            sb.append("<tr><td class=\"").append(c.kind().name()).append("\">").append(c.kind().name())
+                    .append("</td><td>").append(escHtml(c.className())).append("</td><td>")
+                    .append(escHtml(c.summary())).append("</td></tr>");
+        }
+        return sb.append("</table></body></html>").toString();
     }
 
     private record Snapshot(String manifestXml, Map<String, String> classes) {}
@@ -189,5 +314,13 @@ public final class ApkDiff {
             }
         }
         return out;
+    }
+
+    private static String esc(String s) {
+        return s == null ? "" : s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private static String escHtml(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 }

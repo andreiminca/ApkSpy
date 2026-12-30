@@ -1,5 +1,7 @@
 package jadx.gui.ui;
 
+import dev.apkjadx.core.CallGraphBuilder;
+import dev.apkjadx.core.ControlFlowGraphBuilder;
 import dev.apkjadx.core.FridaHookGenerator;
 import dev.apkjadx.core.SmaliPatcher;
 import dev.apkjadx.core.SmaliPatcher.ReturnKind;
@@ -85,6 +87,7 @@ final class LinkedSmali {
         var fridaBtn=miniBtn("Frida Hook",e->copyFridaHook());
         fridaBtn.setToolTipText("Copy Frida JS hook for current method (Ctrl+Shift+F)");
         tools.add(fridaBtn);
+        tools.add(miniBtn("CFG / Calls",e->showCfgAndCalls()));
         tools.add(miniBtn("Apply Smali",e->applyCurrentSmali("Direct Smali",caretLine())));
         top.add(tools,BorderLayout.EAST);
         holder.add(top,BorderLayout.NORTH);
@@ -185,6 +188,30 @@ final class LinkedSmali {
     }
     private int caretLine(){
         try{return right.getLineOfOffset(right.getCaretPosition())+1;}catch(Exception e){return 0;}
+    }
+    private void showCfgAndCalls(){
+        int pos=right.getCaretPosition();
+        for(Pair p:pairs){
+            if(!p.smali.contains(pos))continue;
+            String block=right.getText().substring(p.smali.first,p.smali.end);
+            var cfg=ControlFlowGraphBuilder.build(block);
+            var cg=new CallGraphBuilder();
+            cg.indexClass(cls.getRawName(),right.getText());
+            String fullId=cls.getRawName()+"->"+p.id;
+            int methodStartLine=1;
+            try{methodStartLine=right.getLineOfOffset(p.smali.first)+1;}catch(Exception ignored){}
+            final int baseLine=methodStartLine;
+            new CfgGraphDialog(panel,p.id,cfg,cg,fullId,relLine->{
+                try{
+                    int targetLine=Math.max(0,baseLine+relLine-2);
+                    int off=right.getLineStartOffset(Math.min(targetLine,Math.max(0,right.getLineCount()-1)));
+                    right.setCaretPosition(off);
+                    right.requestFocusInWindow();
+                }catch(Exception ignored){}
+            }).setVisible(true);
+            return;
+        }
+        title.setText(" Smali • click inside a .method first");
     }
     private void goToDefinitionAt(int offset){
         try{

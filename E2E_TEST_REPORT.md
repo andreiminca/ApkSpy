@@ -8,3 +8,7 @@
 ## Not Executed in This Phase
 - **macOS / Linux Desktop GUI Launch**: Compiled on Ubuntu Linux in GitHub Actions (`:jadx-gui:installDist`), but interactive Swing window launch was only tested on Windows 11 (`ApkSpy.exe`).
 - **Live Emulator Split-APK Install**: `SplitApkSupportTest` verified extraction, zip-bomb/traversal rejection, and multi-APK signing locally; `adb install-multiple` against a booted emulator was not re-run in this Phase 2 pass.
+
+## Phase 4 Corpus & AI/MCP Validation
+- **`RealWorldCorpusTest` (`:core:test`)**: Built a reproducible Multi-DEX corpus APK containing a Java class with an inner class (`CorpusTarget$Helper`), a lambda expression, `try/catch` exception handling, and weak crypto / PRNG indicators (`AES/ECB/PKCS5Padding`, `java.util.Random`). Verified end-to-end ingestion, `SnapshotManager` create/restore, `CallGraphBuilder`, `ControlFlowGraphBuilder`, `SecurityAnalysisRules`, `SnippetInjector` patching (which also uncovered and fixed CRLF `.locals` matching and `.annotation` skipping in `SnippetInjector`), rebuild, and `apksigner` v2/v3 verification (**PASSED**).
+- **`McpServerTest` (`:cli:test`)**: Verified read-only AI/RE MCP tools (`method_cfg`, `call_graph`, `security_scorecard`, `snapshot_list`) and `--allow-write` gating for `snapshot_create` (**PASSED**).

@@ -43,5 +43,23 @@ class McpServerTest {
         prev.addProperty("body", "{ return \"x\"; }");
         assertThrows(SecurityException.class, () -> ro.call("preview", prev));
         assertThrows(SecurityException.class, () -> ro.call("build", new JsonObject()));
+        assertThrows(SecurityException.class, () -> ro.call("snapshot_create", new JsonObject()));
+
+        // Read-only AI/RE tools work in default read-only mode
+        JsonObject cfgArgs = new JsonObject();
+        cfgArgs.addProperty("owner", "dev.apkjadx.sample.MainActivity");
+        cfgArgs.addProperty("method", "message()Ljava/lang/String;");
+        var cfgRes = (java.util.Map<?, ?>) ro.call("method_cfg", cfgArgs);
+        assertNotNull(cfgRes.get("blocks"));
+        assertTrue(cfgRes.get("dot").toString().contains("digraph CFG"));
+
+        var cgRes = (java.util.Map<?, ?>) ro.call("call_graph", cfgArgs);
+        assertEquals("dev.apkjadx.sample.MainActivity->message()Ljava/lang/String;", cgRes.get("method"));
+
+        var secRes = (java.util.Map<?, ?>) ro.call("security_scorecard", new JsonObject());
+        assertTrue(((Number) secRes.get("score")).intValue() <= 100);
+
+        var snaps = (java.util.List<?>) ro.call("snapshot_list", new JsonObject());
+        assertNotNull(snaps);
     }
 }

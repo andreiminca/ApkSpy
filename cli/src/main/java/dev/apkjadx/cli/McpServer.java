@@ -37,6 +37,11 @@ final class McpServer {
         tool("preview","Compile one braced Java body. Returns proposed Smali and a review token.","owner","method","body");
         tool("apply","Apply only the pending preview with the matching token.","token");
         tool("build","Rebuild, align, debug-sign and verify the applied workspace.");
+        tool("method_cfg","Build Control Flow Graph (blocks, edges, loop flag, DOT) for a method.","owner","method");
+        tool("call_graph","Inspect outgoing/incoming calls and recursion for a method in its class.","owner","method");
+        tool("security_scorecard","Run OWASP MASVS manifest & Smali security rules and return a JSON scorecard.");
+        tool("snapshot_list","List named workspace snapshots with SHA-256 integrity status.");
+        tool("snapshot_create","Create a named SHA-256 verified workspace snapshot (requires --allow-write).","label");
     }
     void tool(String name,String description,String... fields) {
         var props=new LinkedHashMap<String,Object>();
@@ -116,6 +121,41 @@ final class McpServer {
             view.apply(pending);pending=null;
             return Map.of("applied",true);
         }
+        if(name.equals("snapshot_list")){
+            return new SnapshotManager(session.workspace().root().resolve("workspace.apk")).listSnapshots();
+        }
+        if(name.equals("snapshot_create")){
+            if(!allowWrite) throw new SecurityException("MCP server is in read-only mode. Start with --allow-write to enable snapshot_create.");
+            var snap = new SnapshotManager(session.workspace().root().resolve("workspace.apk"))
+                    .createSnapshot(arg(a, "label"), new SessionState());
+            return Map.of("name", snap.name(), "createdAt", snap.createdAt(), "sha256", snap.sha256());
+        }
+        if(name.equals("security_scorecard")){
+            Path manifestPath = decoded.resolve("AndroidManifest.xml");
+            String manifestXml = Files.isRegularFile(manifestPath) ? Files.readString(manifestPath, StandardCharsets.UTF_8) : "";
+            var manifestFindings = ManifestRiskAnalyzer.analyze(manifestXml);
+            var reg = new AnalysisRuleRegistry();
+            SecurityAnalysisRules.registerAll(reg);
+            List<AnalysisRule.Context.ClassSource> smaliClasses = new ArrayList<>();
+            Path smaliDir = decoded.resolve("smali");
+            if(Files.isDirectory(smaliDir)){
+                try(var walk = Files.walk(smaliDir)){
+                    for(Path p : walk.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".smali")).limit(200).toList()){
+                        String rel = smaliDir.relativize(p).toString().replace('\\', '/').replace(".smali", "").replace('/', '.');
+                        smaliClasses.add(new AnalysisRule.Context.ClassSource(rel, Files.readString(p, StandardCharsets.UTF_8)));
+                    }
+                }
+            }
+            var codeFindings = reg.runAll(new AnalysisRule.Context(manifestXml, smaliClasses, List.of()));
+            int crit = (int) manifestFindings.stream().filter(f -> f.severity() == ManifestRiskAnalyzer.Severity.CRITICAL).count();
+            int high = (int) manifestFindings.stream().filter(f -> f.severity() == ManifestRiskAnalyzer.Severity.HIGH).count()
+                    + (int) codeFindings.stream().filter(f -> "HIGH".equalsIgnoreCase(f.severity())).count();
+            int med = (int) manifestFindings.stream().filter(f -> f.severity() == ManifestRiskAnalyzer.Severity.MEDIUM).count()
+                    + (int) codeFindings.stream().filter(f -> "MEDIUM".equalsIgnoreCase(f.severity())).count();
+            int score = Math.max(0, 100 - crit * 20 - high * 10 - med * 4);
+            return Map.of("score", score, "critical", crit, "high", high, "medium", med,
+                    "manifestFindings", manifestFindings, "codeFindings", codeFindings);
+        }
         String raw=arg(a,"owner");
         if(!raw.equals(owner)){
             var cls=session.jadx().getClasses().stream().filter(c->c.getRawName().equals(raw)).findFirst()
@@ -127,6 +167,18 @@ final class McpServer {
         var r=view.regions().stream().filter(m->m.id().equals(arg(a,"method"))).findFirst()
                 .orElseThrow(()->new IOException("Unknown method. Use source to list editable IDs."));
         if(name.equals("method"))return Map.of("body",view.source().substring(r.start(),r.end()),"smali",view.block(r).text());
+        if(name.equals("method_cfg")){
+            var cfg = ControlFlowGraphBuilder.build(view.block(r).text());
+            return Map.of("blocks", cfg.blocks(), "edges", cfg.edges(), "hasLoop", cfg.hasLoop(), "dot", cfg.toDot());
+        }
+        if(name.equals("call_graph")){
+            var cg = new CallGraphBuilder();
+            String fullSmali = Files.readString(SmaliPatcher.resolveClassSmali(decoded, raw), StandardCharsets.UTF_8);
+            cg.indexClass(raw, fullSmali);
+            String fullId = raw + "->" + r.id();
+            return Map.of("method", fullId, "outgoing", cg.outgoingCalls(fullId),
+                    "incoming", cg.incomingCalls(fullId), "recursive", cg.detectRecursiveMethods());
+        }
         if(!allowWrite) throw new SecurityException("MCP server is in read-only mode. Start with --allow-write to enable preview/apply.");
         pending=null;
         pending=view.preview(r,view.source().substring(0,r.start())+arg(a,"body").strip()+view.source().substring(r.end()));
@@ -155,7 +207,7 @@ final class McpServer {
                     var params=request.has("params")?request.getAsJsonObject("params"):new JsonObject();
                     switch(arg(request,"method")){
                         case "initialize" -> reply.add("result",gson.toJsonTree(Map.of("protocolVersion","2025-06-18",
-                            "capabilities",Map.of("tools",Map.of()),"serverInfo",Map.of("name","apkstudio","version","0.2"))));
+                            "capabilities",Map.of("tools",Map.of()),"serverInfo",Map.of("name","apkspy","version","1.1.0"))));
                         case "ping" -> reply.add("result",new JsonObject());
                         case "tools/list" -> reply.add("result",gson.toJsonTree(Map.of("tools",tools.values())));
                         case "tools/call" -> {

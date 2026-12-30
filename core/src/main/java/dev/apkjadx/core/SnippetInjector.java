@@ -232,6 +232,7 @@ public final class SnippetInjector {
 
     static CompiledSnippet extractRunMethod(List<String> lines) throws IOException {
         boolean inRun = false;
+        boolean inAnnotation = false;
         int locals = 0;
         List<String> body = new ArrayList<>();
         for (String line : lines) {
@@ -241,6 +242,14 @@ public final class SnippetInjector {
                 continue;
             }
             if (t.equals(".end method")) break;
+            if (t.startsWith(".annotation ")) {
+                inAnnotation = true;
+                continue;
+            }
+            if (inAnnotation) {
+                if (t.equals(".end annotation")) inAnnotation = false;
+                continue;
+            }
             if (t.startsWith(".locals ") || t.startsWith(".registers ")) {
                 locals = Integer.parseInt(t.split("\\s+")[1]);
                 continue;
@@ -260,7 +269,7 @@ public final class SnippetInjector {
      * bumping the enclosing method's {@code .locals} and relocating {@code v0..vN} + labels.
      */
     public static String spliceIntoClass(String classSmali, int targetLineIndex, CompiledSnippet snippet) throws IOException {
-        List<String> lines = new ArrayList<>(Arrays.asList(classSmali.split("\n", -1)));
+        List<String> lines = new ArrayList<>(Arrays.asList(classSmali.replace("\r\n", "\n").split("\n", -1)));
         if (targetLineIndex < 0 || targetLineIndex >= lines.size()) {
             throw new IOException("Target line out of range");
         }

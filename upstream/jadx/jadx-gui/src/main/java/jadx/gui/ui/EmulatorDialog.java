@@ -21,6 +21,17 @@ final class EmulatorDialog extends JDialog {
     private final JCheckBox headlessBox = new JCheckBox("Headless (-no-window)");
     private final JComboBox<String> snapshotBox = new JComboBox<>();
     private final JLabel statusLabel = new JLabel("Scanning AVDs…");
+    private final java.util.concurrent.ExecutorService bg = java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "apkspy-avd-worker");
+        t.setDaemon(true);
+        return t;
+    });
+
+    @Override
+    public void dispose() {
+        bg.shutdownNow();
+        super.dispose();
+    }
 
     EmulatorDialog(MainWindow mainWindow) {
         super(mainWindow, "ApkSpy — Android Virtual Machines (AVD Manager)", false);
@@ -109,7 +120,7 @@ final class EmulatorDialog extends JDialog {
 
     private void refresh() {
         statusLabel.setText("Scanning AVDs…");
-        new Thread(() -> {
+        bg.execute(() -> {
             try {
                 List<AvdInfo> list = EmulatorManager.listAvds();
                 SwingUtilities.invokeLater(() -> {
@@ -120,14 +131,14 @@ final class EmulatorDialog extends JDialog {
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> statusLabel.setText("AVD scan failed: " + ex.getMessage()));
             }
-        }, "apkspy-avd-scan").start();
+        });
     }
 
     private void startSelected(boolean wipe) {
         AvdInfo avd = selected();
         if (avd == null) return;
         statusLabel.setText("Starting " + avd.name() + "…");
-        new Thread(() -> {
+        bg.execute(() -> {
             try {
                 EmulatorManager.startAvd(avd.name(), coldBootBox.isSelected(), writableBox.isSelected(), headlessBox.isSelected(), wipe);
                 Thread.sleep(2500);
@@ -135,7 +146,7 @@ final class EmulatorDialog extends JDialog {
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, ex.getMessage(), "Start AVD Failed", JOptionPane.ERROR_MESSAGE));
             }
-        }, "apkspy-avd-start").start();
+        });
     }
 
     private void stopSelected() {
@@ -146,7 +157,7 @@ final class EmulatorDialog extends JDialog {
             return;
         }
         statusLabel.setText("Stopping " + avd.runningSerial() + "…");
-        new Thread(() -> {
+        bg.execute(() -> {
             try {
                 EmulatorManager.stopAvd(avd.runningSerial());
                 Thread.sleep(1200);
@@ -154,7 +165,7 @@ final class EmulatorDialog extends JDialog {
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, ex.getMessage(), "Stop AVD Failed", JOptionPane.ERROR_MESSAGE));
             }
-        }, "apkspy-avd-stop").start();
+        });
     }
 
     private void installOnSelected() {
@@ -171,7 +182,7 @@ final class EmulatorDialog extends JDialog {
         }
         Path apk = inputs.get(0).toAbsolutePath();
         statusLabel.setText("Installing " + apk.getFileName() + " on " + avd.runningSerial() + "…");
-        new Thread(() -> {
+        bg.execute(() -> {
             try {
                 String res = ApktoolFacade.install(avd.runningSerial(), apk);
                 SwingUtilities.invokeLater(() -> {
@@ -181,7 +192,7 @@ final class EmulatorDialog extends JDialog {
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, ex.getMessage(), "Install Failed", JOptionPane.ERROR_MESSAGE));
             }
-        }, "apkspy-avd-install").start();
+        });
     }
 
     private void refreshSnapshots() {
@@ -190,7 +201,7 @@ final class EmulatorDialog extends JDialog {
             snapshotBox.removeAllItems();
             return;
         }
-        new Thread(() -> {
+        bg.execute(() -> {
             try {
                 List<String> snaps = EmulatorManager.listSnapshots(avd.runningSerial());
                 SwingUtilities.invokeLater(() -> {
@@ -198,7 +209,7 @@ final class EmulatorDialog extends JDialog {
                     for (String s : snaps) snapshotBox.addItem(s);
                 });
             } catch (Exception ignored) {}
-        }, "apkspy-avd-snaps").start();
+        });
     }
 
     private void runSnapshotOp(String op) {
@@ -214,7 +225,7 @@ final class EmulatorDialog extends JDialog {
             return;
         }
         statusLabel.setText("Snapshot " + op + ": " + name + "…");
-        new Thread(() -> {
+        bg.execute(() -> {
             try {
                 switch (op) {
                     case "save" -> EmulatorManager.saveSnapshot(avd.runningSerial(), name);
@@ -228,7 +239,7 @@ final class EmulatorDialog extends JDialog {
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, ex.getMessage(), "Snapshot Error", JOptionPane.ERROR_MESSAGE));
             }
-        }, "apkspy-avd-snap-op").start();
+        });
     }
 
     private void autoAttachDebugger() {

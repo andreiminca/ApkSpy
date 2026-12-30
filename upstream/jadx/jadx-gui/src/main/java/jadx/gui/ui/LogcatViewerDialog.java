@@ -19,6 +19,11 @@ final class LogcatViewerDialog extends JDialog {
     private final JTextArea logArea = new JTextArea();
     private volatile Process logcatProc;
     private volatile boolean active = true;
+    private final java.util.concurrent.ExecutorService streamPool = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "apkspy-logcat");
+        t.setDaemon(true);
+        return t;
+    });
 
     LogcatViewerDialog(Window owner, String serial, String pkg, String pid) {
         super(owner, "ApkSpy Logcat — " + pkg + (pid.isEmpty() ? "" : " (PID " + pid + ")"), ModalityType.MODELESS);
@@ -56,7 +61,7 @@ final class LogcatViewerDialog extends JDialog {
     }
 
     private void startStream() {
-        new Thread(() -> {
+        streamPool.execute(() -> {
             try {
                 logcatProc = new ProcessBuilder(ApktoolFacade.adb().toString(), "-s", serial, "logcat", "-v", "time")
                         .redirectErrorStream(true).start();
@@ -76,11 +81,12 @@ final class LogcatViewerDialog extends JDialog {
                     }
                 }
             } catch (Exception ignored) {}
-        }, "apkspy-logcat").start();
+        });
     }
 
     private void stopStream() {
         active = false;
         if (logcatProc != null) logcatProc.destroyForcibly();
+        streamPool.shutdownNow();
     }
 }

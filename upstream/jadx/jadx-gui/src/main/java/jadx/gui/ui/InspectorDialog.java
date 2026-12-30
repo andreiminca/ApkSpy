@@ -46,6 +46,17 @@ final class InspectorDialog extends JDialog {
     private final JniModel jniModel = new JniModel();
     private final JTable jniTable = new JTable(jniModel);
     private final JLabel statusLabel = new JLabel("Ready");
+    private final java.util.concurrent.ExecutorService scanPool = java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "apkspy-inspector");
+        t.setDaemon(true);
+        return t;
+    });
+
+    @Override
+    public void dispose() {
+        scanPool.shutdownNow();
+        super.dispose();
+    }
 
     InspectorDialog(MainWindow mainWindow) {
         super(mainWindow, "ApkSpy — Reverse Engineering Inspector", false);
@@ -190,7 +201,7 @@ final class InspectorDialog extends JDialog {
 
     private void analyzeAttackSurface() {
         manifestArea.setText("Analyzing AndroidManifest.xml and native libraries…");
-        new Thread(() -> {
+        scanPool.execute(() -> {
             var sb = new StringBuilder();
             var nativeLibs = new ArrayList<String>();
             var comps = new ArrayList<ComponentEntry>();
@@ -247,7 +258,7 @@ final class InspectorDialog extends JDialog {
                 manifestArea.setText(report);
                 manifestArea.setCaretPosition(0);
             });
-        }, "apkspy-manifest").start();
+        });
     }
 
     private static String findMatch(String text, String regex) {
@@ -262,7 +273,7 @@ final class InspectorDialog extends JDialog {
 
     private void scanAll() {
         statusLabel.setText("Scanning DEX classes, XML resources, and .so native binaries…");
-        new Thread(() -> {
+        scanPool.execute(() -> {
             List<Finding> found = new ArrayList<>();
             List<JniEntry> jniFound = new ArrayList<>();
             try {
@@ -324,7 +335,7 @@ final class InspectorDialog extends JDialog {
                 jniModel.setRows(jniFound);
                 statusLabel.setText("Found " + found.size() + " items & " + jniFound.size() + " .so symbols (double-click to jump)");
             });
-        }, "apkspy-inspector").start();
+        });
     }
 
     private static List<String> extractAsciiStrings(byte[] data, int minLen) {

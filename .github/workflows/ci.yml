@@ -21,11 +21,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK Build-Tools & Platform
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "build-tools;35.0.0" "platforms;android-35"
+        with:
+          packages: platform-tools build-tools;35.0.0 platforms;android-35
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

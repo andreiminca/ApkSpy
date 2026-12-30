@@ -45,8 +45,9 @@
 4. Click inside any method, inspect **CFG / Calls**, review **RE Inspector → Security Scorecard**, or run **Inject Java...** → **Patch → Run → Logcat**.
 
 ## 5. Download & Installation
-- **Windows x64 Portable (`v1.1.0-rc1`):** Download `ApkSpy-v1.1.0-rc1-win-x64.zip` (~264.9 MB including bundled JBR runtime, Android SDK build-tools, `adb`, and `demo/sample.apk`), verify `SHA256SUMS.txt`, extract, and run `ApkSpy.exe`.
-  - *Note:* `ApkSpy.exe` is currently unsigned (no commercial Authenticode certificate); verify integrity via `SHA256SUMS.txt`.
+- **Windows x64 Portable (`v1.1.0-rc1`):** Download `ApkSpy-v1.1.0-rc1-win-x64.zip` (includes bundled JBR runtime, JADX/Apktool libraries, `demo/sample.apk`, `SHA256SUMS.txt`, and `sbom.cdx.json`), verify `SHA256SUMS.txt`, extract, and run `ApkSpy.exe`.
+  - *Note on Android SDK:* Google Android SDK binaries (`adb`, `d8`, `apksigner`, `android.jar`) are **not** bundled in the public archive. Offline decompilation, CFG/Call Graph, Semantic Diff, Security Scorecard, and read-only MCP work without Android SDK; install Android SDK (`ANDROID_HOME`) separately for Java snippet compilation, APK rebuild/signing, and ADB/emulator workflows.
+  - *Note on Signing:* `ApkSpy.exe` is currently unsigned (no commercial Authenticode certificate); Windows SmartScreen may warn on first launch. Verify integrity via `SHA256SUMS.txt`.
 - **Build from Source (Windows / Linux / macOS):**
   ```bash
   # Core & CLI tests

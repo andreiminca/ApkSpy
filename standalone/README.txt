@@ -1,13 +1,18 @@
-ApkSpy v1.1.0  |  Windows x64
+ApkSpy v1.1.0-rc1  |  Windows x64 Portable
 
-Extrage tot folderul, apoi pornește ApkSpy.exe. Poți trage și un APK peste executabil.
-Ține executabilul lângă folderele runtime, lib și tools. Nu este necesară o instalare separată de Java, Gradle sau Android Studio.
+1. Extract the entire archive to a folder and run ApkSpy.exe (or drag-and-drop an APK onto ApkSpy.exe).
+2. Keep ApkSpy.exe alongside runtime/, lib/, tools/, and demo/. No separate Java installation is required.
+3. Open ApkSpy -> Welcome & Diagnostics... -> Explore Demo Project to try demo/sample.apk immediately.
 
-File > Open pentru a deschide un APK. Activează Java | Smali pentru editare sincronizată sau Inject Java / Replace Method.
-Build & Sign generează o copie semnată. ApkSpy > Show signed APK deschide folderul rezultatului.
-Fișierele de lucru temporare sunt în %USERPROFILE%\ApkStudio; sesiunile per-APK sunt salvate în <apk>.apkspy.json.
-Preferințele interfeței sunt în %LOCALAPPDATA%\ApkSpy.
+Included in this distribution:
+- ApkSpy.exe (unsigned Windows launcher; verify integrity with SHA256SUMS.txt)
+- JetBrains Runtime (runtime/, GPL-2.0 with Classpath Exception)
+- JADX, Apktool, ApkSpy Core/CLI, and third-party JARs (see LICENSE, NOTICE, THIRD_PARTY_NOTICES.md)
+- Built-in demo APK (demo/sample.apk) and CycloneDX SBOM (sbom.cdx.json)
 
-Pentru MCP pornește MCP.cmd cu directorul APK-urilor ca argument. Consultă ApkSpy.md pentru uneltele disponibile.
-Pachet local cu JADX, Apktool, JetBrains Runtime și componente din SDK-ul Android instalat pe acest calculator.
-Executabilul Windows nu are semnătură Authenticode.
+External Android SDK (Not Bundled):
+- Google Android SDK binaries (adb, d8, apksigner, android.jar) are NOT redistributed in this archive.
+- Offline decompilation, Java/Smali navigation, CFG & Call Graph, Semantic Diff, Security Scorecard, and read-only MCP work without Android SDK.
+- For Java snippet compilation, APK rebuilding/signing, and ADB/emulator debugging, install Android SDK / Android Studio and set ANDROID_HOME (detected automatically by Welcome & Diagnostics).
+
+See KNOWN_LIMITATIONS.md before production or security-critical use.

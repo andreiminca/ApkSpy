@@ -15,18 +15,18 @@ try {
     foreach($part in 'LICENSE','NOTICE','Apktool-LICENSE.md','ApkSpy.md'){
         Copy-Item "$base/$part" $out -Force
     }
+    Copy-Item KNOWN_LIMITATIONS.md,THIRD_PARTY_NOTICES.md $out -Force
     Copy-Item standalone/ApkSpy.png,standalone/MCP.cmd,standalone/README.txt $out -Force
     if (Test-Path "sample/build/sample.apk") {
         New-Item -ItemType Directory -Force "$out/demo" | Out-Null
         Copy-Item "sample/build/sample.apk" "$out/demo/sample.apk" -Force
     }
+    if (Test-Path "$out/tools/sdk") {
+        Remove-Item "$out/tools/sdk" -Recurse -Force
+    }
     $runtime=New-Item -ItemType Directory -Force "$out/runtime"
     foreach($part in 'bin','conf','legal','lib','release'){
         Copy-Item "$jbr/$part" $runtime.FullName -Recurse -Force
-    }
-    foreach($file in "$platform/android.jar","$platform/source.properties","$tools/lib/apksigner.jar","$tools/lib/d8.jar","$tools/zipalign.exe","$tools/lib64/libwinpthread-1.dll","$tools/libwinpthread-1.dll","$tools/NOTICE.txt","$tools/source.properties","platform-tools/adb.exe","platform-tools/AdbWinApi.dll","platform-tools/AdbWinUsbApi.dll"){
-        New-Item -ItemType Directory -Force (Split-Path "$out/tools/sdk/$file") | Out-Null
-        Copy-Item "$sdk/$file" "$out/tools/sdk/$file" -Force
     }
     & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /win32icon:standalone\ApkSpy.ico "/out:$out\ApkSpy.exe" /reference:System.Windows.Forms.dll standalone\Launcher.cs
     $hashes = @()

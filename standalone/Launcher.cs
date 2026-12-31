@@ -7,8 +7,8 @@ using System.Reflection;
 [assembly: AssemblyDescription("ApkSpy — Android Reverse Engineering IDE")]
 [assembly: AssemblyCompany("ApkSpy")]
 [assembly: AssemblyProduct("ApkSpy")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 static class Launcher {
     [STAThread]

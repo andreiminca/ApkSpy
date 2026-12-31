@@ -2,6 +2,15 @@
 
 All notable changes to **ApkSpy** are documented in this file.
 
+## [v1.2.0] - 2026-12-31
+
+### Added (Recaf-Inspired Bytecode & ClamAV Integration)
+- **Phantom Class Generator (`PhantomJarBuilder`)**: Synthesizes JVM `.class` skeletons from decoded Smali via ASM 9.8 so `SnippetInjector` can compile Java snippets referencing app-internal and obfuscated classes directly.
+- **Register Read/Write Highlighting & Inline `EXPR`**: `SmaliRegisterAnalyzer` highlights Dalvik register writes vs reads in `LinkedSmali` and compiles inline `EXPR <java>;` statements in Smali.
+- **Bytecode & Constant Pattern Search**: Added `SmaliPatternSearch` (`OPCODE_REGEX`, `NUMERIC_CONSTANT`, `CALL_SITE`) and the `Bytecode Search` tab in `InspectorDialog`.
+- **Mappings, Deobfuscation & Quick Jump**: Added `MappingImporter` (ProGuard / Tiny v2), `SmaliDeobfuscator` (`Simplify` button), and `Quick Symbol Jump (Ctrl+G)`.
+- **ClamAV Android Signature Sync & Scanner**: Added `ClamAvScanner` with async startup signature sync (`signatures/android.ndb`, `signatures/android.hdb`) and `CRITICAL` detection integration in `Security Scorecard`.
+
 ## [v1.1.0] - 2026-12-31
 
 ### Phase 6 & 6.1 — Public Launch Preparation & Release Stabilization

@@ -353,7 +353,7 @@ final class LinkedSmali {
             injectBtn.setText("Compiling…");
             new Thread(()->{
                 try{
-                    java.nio.file.Path phantom=PhantomJarBuilder.buildCached(panel.getMainWindow().getApktoolDir());
+                    java.nio.file.Path phantom=resolvePhantomJar();
                     var snip=SnippetInjector.compileContextSnippet(body,ctx,phantom);
                     String current=right.getText().replace("\r\n","\n");
                     String patched=SnippetInjector.spliceIntoClass(current,caretLine,snip);
@@ -435,7 +435,7 @@ final class LinkedSmali {
             replaceBtn.setText("Compiling…");
             new Thread(()->{
                 try{
-                    java.nio.file.Path phantom=PhantomJarBuilder.buildCached(panel.getMainWindow().getApktoolDir());
+                    java.nio.file.Path phantom=resolvePhantomJar();
                     String current=right.getText().replace("\r\n","\n");
                     String patched=SnippetInjector.replaceMethodWithJava(current,targetHeader,body,phantom);
                     SwingUtilities.invokeLater(()->{
@@ -681,7 +681,7 @@ final class LinkedSmali {
         }
         new Thread(()->{
             try{
-                java.nio.file.Path phantom=PhantomJarBuilder.buildCached(panel.getMainWindow().getApktoolDir());
+                java.nio.file.Path phantom=resolvePhantomJar();
                 String expanded=SmaliRegisterAnalyzer.expandInlineExpr(current,phantom);
                 SwingUtilities.invokeLater(()->{
                     syncing=true;
@@ -704,5 +704,13 @@ final class LinkedSmali {
         syncing=true;
         try{right.setText(res.smali());right.setCaretPosition(0);}finally{syncing=false;}
         applyCurrentSmali("Simplify ("+res.removedNops()+" nop, "+res.removedDeadGotos()+" goto)",caretLine());
+    }
+
+    private java.nio.file.Path resolvePhantomJar() throws java.io.IOException {
+        var mw=panel.getMainWindow();
+        var apktoolDir=mw.getApktoolDir();
+        if(apktoolDir!=null) return PhantomJarBuilder.buildCached(apktoolDir);
+        var decompiler=mw.getWrapper().getCurrentDecompiler().orElse(null);
+        return PhantomJarBuilder.buildCached(decompiler);
     }
 }

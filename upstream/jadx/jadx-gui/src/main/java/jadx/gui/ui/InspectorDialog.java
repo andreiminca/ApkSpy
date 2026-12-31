@@ -354,7 +354,21 @@ final class InspectorDialog extends JDialog {
             List<AnalysisRule.Finding> codeSecFindings = runSecurityRules(found);
             ClamAvScanner.ScanReport clamReport;
             try {
-                clamReport = ClamAvScanner.scanApk(mainWindow.currentApkPath());
+                if ("built-in".equals(ClamAvScanner.currentDb().source())) {
+                    try {
+                        ClamAvScanner.syncOnStartupAsync().get(6, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (Exception ignored) {}
+                }
+                java.nio.file.Path target = mainWindow.currentApkPath();
+                if (target != null) {
+                    clamReport = ClamAvScanner.scanApk(target);
+                } else {
+                    List<ClamAvScanner.Detection> allDets = new ArrayList<>();
+                    for (var p : mainWindow.currentProjectFiles()) {
+                        allDets.addAll(ClamAvScanner.scanApk(p.toAbsolutePath()).detections());
+                    }
+                    clamReport = new ClamAvScanner.ScanReport(allDets, ClamAvScanner.currentDb().totalCount(), ClamAvScanner.currentDb().source());
+                }
             } catch (Exception ex) {
                 clamReport = new ClamAvScanner.ScanReport(List.of(), ClamAvScanner.currentDb().totalCount(), "error");
             }
@@ -500,8 +514,9 @@ final class InspectorDialog extends JDialog {
         });
         Runnable runSearch = () -> {
             java.nio.file.Path apktoolDir = mainWindow.getApktoolDir();
-            if (apktoolDir == null) {
-                statusLabel.setText("Decode/open Smali workspace first (open any class in Java | Smali).");
+            var decompiler = mainWindow.getWrapper().getCurrentDecompiler().orElse(null);
+            if (apktoolDir == null && decompiler == null) {
+                statusLabel.setText("Open an APK or DEX file first.");
                 return;
             }
             var mode = (SmaliPatternSearch.Mode) modeBox.getSelectedItem();
@@ -509,7 +524,9 @@ final class InspectorDialog extends JDialog {
             searchBtn.setEnabled(false);
             scanPool.execute(() -> {
                 try {
-                    var res = SmaliPatternSearch.search(apktoolDir, mode, q, 500);
+                    var res = apktoolDir != null
+                            ? SmaliPatternSearch.search(apktoolDir, mode, q, 500)
+                            : SmaliPatternSearch.search(decompiler, mode, q, 500);
                     SwingUtilities.invokeLater(() -> {
                         rows.clear();
                         rows.addAll(res);

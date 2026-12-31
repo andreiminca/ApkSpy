@@ -41,4 +41,36 @@ class ClamAvScannerTest {
         assertTrue(report.detections().stream().anyMatch(d -> d.signatureName().equals("Eicar-Test-Signature")));
         assertTrue(report.detections().stream().anyMatch(d -> d.entryPath().equals("assets/payload.bin")));
     }
+
+    @Test
+    void parsesClamAvCvdArchiveAndFiltersAndroidSignatures() throws Exception {
+        Path cvd = temp.resolve("daily.cvd");
+        byte[] hdr = new byte[512];
+        byte[] tag = "ClamAV-VDB:31 Dec 2026:1:2:90:md5:dsig:builder:1".getBytes(StandardCharsets.US_ASCII);
+        System.arraycopy(tag, 0, hdr, 0, tag.length);
+
+        var tarOut = new java.io.ByteArrayOutputStream();
+        byte[] ndbBytes = "Andr.Trojan.Test:0:*:6465780a30333500\nWin.Trojan.Ignore:0:*:4d5a9000\n".getBytes(StandardCharsets.UTF_8);
+        byte[] tarHdr = new byte[512];
+        byte[] fn = "daily.ndb".getBytes(StandardCharsets.US_ASCII);
+        System.arraycopy(fn, 0, tarHdr, 0, fn.length);
+        byte[] sz = String.format("%011o\0", ndbBytes.length).getBytes(StandardCharsets.US_ASCII);
+        System.arraycopy(sz, 0, tarHdr, 124, sz.length);
+        tarOut.write(tarHdr);
+        tarOut.write(ndbBytes);
+        int pad = (512 - (ndbBytes.length % 512)) % 512;
+        tarOut.write(new byte[pad]);
+        tarOut.write(new byte[1024]);
+
+        var bodyOut = new java.io.ByteArrayOutputStream();
+        bodyOut.write(hdr);
+        try (var gz = new java.util.zip.GZIPOutputStream(bodyOut)) {
+            gz.write(tarOut.toByteArray());
+        }
+        Files.write(cvd, bodyOut.toByteArray());
+
+        var db = ClamAvScanner.loadFromCvd(cvd);
+        assertEquals(1, db.ndbSigs().size());
+        assertEquals("Andr.Trojan.Test", db.ndbSigs().get(0).name());
+    }
 }

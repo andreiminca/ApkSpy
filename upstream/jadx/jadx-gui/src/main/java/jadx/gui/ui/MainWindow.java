@@ -310,6 +310,7 @@ public class MainWindow extends JFrame implements IMainWindow {
 	private void processCommandLineArgs() {
 		if (settings.getFiles().isEmpty()) {
 			tabsController.selectTab(new StartPageNode());
+			SwingUtilities.invokeLater(() -> new WelcomeDialog(this).setVisible(true));
 		} else {
 			open(FileUtils.fileNamesToPaths(settings.getFiles()), this::handleSelectClassOption);
 		}
@@ -1012,6 +1013,10 @@ public class MainWindow extends JFrame implements IMainWindow {
 			return paths.get(0).toAbsolutePath();
 		}
 		return null;
+	}
+
+	List<Path> currentProjectFiles() {
+		return project.getFilePaths();
 	}
 
 	private void saveApkSpySession() {

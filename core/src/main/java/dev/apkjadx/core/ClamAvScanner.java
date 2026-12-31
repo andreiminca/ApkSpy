@@ -1,5 +1,7 @@
 package dev.apkjadx.core;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -12,6 +14,7 @@ import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -52,17 +55,133 @@ public final class ClamAvScanner {
         return base;
     }
 
-    /** Synchronizes Android ClamAV signatures asynchronously on IDE startup. */
+    /** Synchronizes Android ClamAV signatures asynchronously on IDE startup (remote + local ClamAV .cvd if installed). */
     public static CompletableFuture<SignatureDb> syncOnStartupAsync() {
         return CompletableFuture.supplyAsync(() -> {
             try {
-                return syncFromRemote(DEFAULT_NDB_URL, DEFAULT_HDB_URL, cacheDir());
+                SignatureDb remote = syncFromRemote(DEFAULT_NDB_URL, DEFAULT_HDB_URL, cacheDir());
+                SignatureDb localCvd = tryLoadSystemClamAvCvds();
+                if (localCvd != null && localCvd.totalCount() > remote.totalCount()) {
+                    cachedDb = merge(remote, localCvd, "clamav-system-cvd+remote");
+                }
+                return cachedDb;
             } catch (Exception e) {
                 SignatureDb local = loadFromDir(cacheDir(), "local-cache");
                 if (local.totalCount() > 0) cachedDb = local;
+                SignatureDb localCvd = tryLoadSystemClamAvCvds();
+                if (localCvd != null) cachedDb = merge(cachedDb, localCvd, "clamav-system-cvd");
                 return cachedDb;
             }
         });
+    }
+
+    /** Loads Android-specific signatures from a ClamAV .cvd/.cld archive (512-byte header + tar.gz). */
+    public static SignatureDb loadFromCvd(Path cvdFile) throws IOException {
+        Map<String, HashSig> hashes = new LinkedHashMap<>();
+        List<NdbSig> ndbs = new ArrayList<>();
+        try (InputStream raw = new BufferedInputStream(Files.newInputStream(cvdFile))) {
+            byte[] hdr = raw.readNBytes(512);
+            if (hdr.length < 512 || !new String(hdr, 0, 10, StandardCharsets.US_ASCII).startsWith("ClamAV-VDB")) {
+                throw new IOException("Not a valid ClamAV CVD/CLD file: " + cvdFile);
+            }
+            try (GZIPInputStream gz = new GZIPInputStream(raw)) {
+                byte[] tarHdr = new byte[512];
+                while (readFully(gz, tarHdr) == 512) {
+                    if (tarHdr[0] == 0) break;
+                    String name = new String(tarHdr, 0, 100, StandardCharsets.US_ASCII).split("\0", 2)[0].trim();
+                    String sizeOct = new String(tarHdr, 124, 12, StandardCharsets.US_ASCII).split("\0", 2)[0].trim();
+                    long size = sizeOct.isEmpty() ? 0 : Long.parseLong(sizeOct, 8);
+                    long pad = (512 - (size % 512)) % 512;
+                    if ((name.endsWith(".hdb") || name.endsWith(".hsb") || name.endsWith(".ndb")) && size > 0 && size <= 64L * 1024 * 1024) {
+                        byte[] entryBytes = readExact(gz, (int) size);
+                        String text = new String(entryBytes, StandardCharsets.UTF_8);
+                        if (name.endsWith(".ndb")) parseNdbFiltered(text, ndbs);
+                        else parseHdbFiltered(text, hashes);
+                    } else {
+                        skipExact(gz, size);
+                    }
+                    skipExact(gz, pad);
+                }
+            }
+        }
+        return new SignatureDb(Collections.unmodifiableMap(hashes), Collections.unmodifiableList(ndbs),
+                "cvd:" + cvdFile.getFileName(), java.time.Instant.now().toString());
+    }
+
+    private static SignatureDb tryLoadSystemClamAvCvds() {
+        for (Path dir : List.of(
+                Path.of("C:\\ProgramData\\ClamAV"),
+                Path.of("C:\\Program Files\\ClamAV\\database"),
+                Path.of("/var/lib/clamav"),
+                Path.of("/opt/homebrew/var/lib/clamav"))) {
+            if (!Files.isDirectory(dir)) continue;
+            SignatureDb combined = null;
+            for (String fn : List.of("daily.cvd", "daily.cld", "main.cvd", "main.cld")) {
+                Path p = dir.resolve(fn);
+                if (Files.isRegularFile(p)) {
+                    try {
+                        SignatureDb part = loadFromCvd(p);
+                        combined = combined == null ? part : merge(combined, part, "system-clamav-cvd");
+                    } catch (IOException ignored) {}
+                }
+            }
+            if (combined != null && combined.totalCount() > 0) return combined;
+        }
+        return null;
+    }
+
+    private static SignatureDb merge(SignatureDb a, SignatureDb b, String source) {
+        Map<String, HashSig> hashes = new LinkedHashMap<>(a.hashes());
+        hashes.putAll(b.hashes());
+        List<NdbSig> ndbs = new ArrayList<>(a.ndbSigs());
+        ndbs.addAll(b.ndbSigs());
+        return new SignatureDb(Collections.unmodifiableMap(hashes), Collections.unmodifiableList(ndbs),
+                source, java.time.Instant.now().toString());
+    }
+
+    private static void parseHdbFiltered(String content, Map<String, HashSig> out) {
+        for (String line : content.split("\\R")) {
+            if (line.contains("Andr.") || line.contains("Android") || line.contains("Eicar")) {
+                parseHdb(line, out);
+            }
+        }
+    }
+
+    private static void parseNdbFiltered(String content, List<NdbSig> out) {
+        for (String line : content.split("\\R")) {
+            if (line.contains("Andr.") || line.contains("Android") || line.contains("Eicar")) {
+                parseNdb(line, out);
+            }
+        }
+    }
+
+    private static int readFully(InputStream in, byte[] buf) throws IOException {
+        int off = 0;
+        while (off < buf.length) {
+            int n = in.read(buf, off, buf.length - off);
+            if (n < 0) return off;
+            off += n;
+        }
+        return off;
+    }
+
+    private static byte[] readExact(InputStream in, int len) throws IOException {
+        byte[] buf = new byte[len];
+        int off = readFully(in, buf);
+        return off == len ? buf : Arrays.copyOf(buf, off);
+    }
+
+    private static void skipExact(InputStream in, long len) throws IOException {
+        long rem = len;
+        while (rem > 0) {
+            long s = in.skip(rem);
+            if (s <= 0) {
+                if (in.read() < 0) break;
+                rem--;
+            } else {
+                rem -= s;
+            }
+        }
     }
 
     public static SignatureDb syncFromRemote(String ndbUrl, String hdbUrl, Path targetDir) throws Exception {

@@ -1,5 +1,7 @@
 package dev.apkjadx.core;
 
+import jadx.api.JadxDecompiler;
+import jadx.api.JavaClass;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
@@ -18,9 +20,31 @@ import java.util.jar.JarOutputStream;
  * obfuscated or app-internal classes, fields, and methods directly.
  */
 public final class PhantomJarBuilder {
-    private static final Map<Path, Path> CACHE = new ConcurrentHashMap<>();
+    private static final Map<Object, Path> CACHE = new ConcurrentHashMap<>();
 
     private PhantomJarBuilder() {}
+
+    public static Path buildCached(JadxDecompiler decompiler) throws IOException {
+        if (decompiler == null) return null;
+        Path cached = CACHE.get(decompiler);
+        if (cached != null && Files.isRegularFile(cached)) return cached;
+        Path jar = Files.createTempFile("apkspy-phantom-jadx-", ".jar");
+        jar.toFile().deleteOnExit();
+        Set<String> seen = new HashSet<>();
+        try (var jos = new JarOutputStream(Files.newOutputStream(jar))) {
+            for (JavaClass jc : decompiler.getClassesWithInners()) {
+                byte[] bytes = synthesizeFromSmali(jc.getSmali(), seen);
+                if (bytes != null) {
+                    String entryName = jc.getRawName().replace('.', '/') + ".class";
+                    jos.putNextEntry(new JarEntry(entryName));
+                    jos.write(bytes);
+                    jos.closeEntry();
+                }
+            }
+        }
+        CACHE.put(decompiler, jar);
+        return jar;
+    }
 
     public static Path buildCached(Path apktoolDir) throws IOException {
         if (apktoolDir == null || !Files.isDirectory(apktoolDir)) return null;

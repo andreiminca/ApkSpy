@@ -163,6 +163,10 @@ public class RenameMappingsGui {
 			return;
 		}
 		Path filePath = selectedPaths.get(0);
+		applyMappingFile(filePath, mappingFormat, inverted);
+	}
+
+	public void applyMappingFile(Path filePath, MappingFormat mappingFormat, boolean inverted) {
 		LOG.info("Loading mappings from: {}", filePath.toAbsolutePath());
 		JadxProject project = mainWindow.getProject();
 		project.setMappingsPath(filePath);

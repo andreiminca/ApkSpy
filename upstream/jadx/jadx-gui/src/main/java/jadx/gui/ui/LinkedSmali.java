@@ -92,6 +92,7 @@ final class LinkedSmali {
         var fridaBtn=miniBtn("Frida Hook",e->copyFridaHook());
         fridaBtn.setToolTipText("Copy Frida JS hook for current method (Ctrl+Shift+F)");
         tools.add(fridaBtn);
+        tools.add(miniBtn("Live Override...",e->liveOverrideMethod()));
         tools.add(miniBtn("CFG / Calls",e->showCfgAndCalls()));
         tools.add(miniBtn("Expand EXPR",e->expandInlineExpr()));
         tools.add(miniBtn("Simplify",e->simplifySmali()));
@@ -712,5 +713,25 @@ final class LinkedSmali {
         if(apktoolDir!=null) return PhantomJarBuilder.buildCached(apktoolDir);
         var decompiler=mw.getWrapper().getCurrentDecompiler().orElse(null);
         return PhantomJarBuilder.buildCached(decompiler);
+    }
+
+    private void liveOverrideMethod(){
+        int pos=right.getCaretPosition();
+        for(Pair p:pairs){
+            if(!p.smali.contains(pos))continue;
+            String[] choices={"true","false","null","0","\"ApkSpy\""};
+            String expr=(String)JOptionPane.showInputDialog(panel,
+                    "Choose live Frida return value override for "+p.id+" (no APK rebuild needed):",
+                    "Live Method Override (Frida)",JOptionPane.QUESTION_MESSAGE,null,choices,choices[0]);
+            if(expr==null)return;
+            String script=FridaHookGenerator.overrideReturn(cls.getRawName(),".method public "+p.id,expr);
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(script),null);
+            var area=new JTextArea(script,10,64);
+            area.setFont(new Font(Font.MONOSPACED,Font.PLAIN,12));
+            JOptionPane.showMessageDialog(panel,new JScrollPane(area),
+                    "Live Override Script Copied to Clipboard",JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        title.setText(" Smali • click inside a .method first");
     }
 }

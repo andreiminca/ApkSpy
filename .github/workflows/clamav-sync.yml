@@ -1,0 +1,66 @@
+name: ClamAV Android Signatures Sync
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-signatures:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch ClamAV databases via cvdupdate and extract Android signatures
+        run: |
+          pip install --quiet cvdupdate
+          cvd config set --dbdir /tmp/clamav-db
+          cvd update
+          python3 - << 'EOF'
+          import gzip, io, pathlib, tarfile
+
+          ndb_lines = ["# Auto-synced ClamAV Android .ndb signatures (Andr.* / Android / Eicar)"]
+          hdb_lines = ["# Auto-synced ClamAV Android .hdb/.hsb signatures (Andr.* / Android / Eicar)"]
+          for fn in ("daily.cvd", "main.cvd"):
+              p = pathlib.Path("/tmp/clamav-db") / fn
+              if not p.exists():
+                  continue
+              raw = p.read_bytes()[512:]
+              with tarfile.open(fileobj=io.BytesIO(gzip.decompress(raw)), mode="r:") as tf:
+                  for m in tf.getmembers():
+                      if not m.isfile():
+                          continue
+                      if m.name.endswith(".ndb"):
+                          for line in tf.extractfile(m).read().decode("utf-8", "ignore").splitlines():
+                              if "Andr." in line or "Android" in line or "Eicar" in line:
+                                  ndb_lines.append(line)
+                      elif m.name.endswith((".hdb", ".hsb")):
+                          for line in tf.extractfile(m).read().decode("utf-8", "ignore").splitlines():
+                              if "Andr." in line or "Android" in line or "Eicar" in line:
+                                  hdb_lines.append(line)
+
+          pathlib.Path("signatures/android.ndb").write_text("\n".join(dict.fromkeys(ndb_lines)) + "\n", encoding="utf-8")
+          pathlib.Path("signatures/android.hdb").write_text("\n".join(dict.fromkeys(hdb_lines)) + "\n", encoding="utf-8")
+          print(f"Extracted {len(ndb_lines)-1} ndb and {len(hdb_lines)-1} hdb Android signatures")
+          EOF
+
+      - name: Commit updated Android signatures if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signatures/android.ndb signatures/android.hdb
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync ClamAV Android malware signatures"
+            git push
+          else
+            echo "No signature updates."
+          fi

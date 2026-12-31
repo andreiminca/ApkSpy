@@ -757,21 +757,29 @@ public class MainWindow extends JFrame implements IMainWindow {
 			return;
 		}
 		List<jadx.api.JavaClass> classes = decompiler.getClassesWithInners();
-		var dlg = new javax.swing.JDialog(this, "Quick Symbol Jump (Ctrl+G)", true);
-		var filter = new javax.swing.JTextField(38);
-		var listModel = new javax.swing.DefaultListModel<jadx.api.JavaClass>();
-		for (int i = 0; i < Math.min(200, classes.size()); i++) listModel.addElement(classes.get(i));
+		record SymItem(String label, jadx.api.JavaNode node) {
+			@Override public String toString() { return label; }
+		}
+		List<SymItem> all = new ArrayList<>();
+		for (var jc : classes) {
+			all.add(new SymItem(jc.getFullName(), jc));
+			for (var jm : jc.getMethods()) {
+				all.add(new SymItem(jc.getFullName() + " -> " + jm.getName() + jm.getMethodNode().getMethodInfo().getShortId().substring(jm.getName().length()), jm));
+			}
+		}
+		var dlg = new javax.swing.JDialog(this, "Quick Symbol Jump — Classes & Methods (Ctrl+G)", true);
+		var filter = new javax.swing.JTextField(42);
+		var listModel = new javax.swing.DefaultListModel<SymItem>();
+		for (int i = 0; i < Math.min(250, all.size()); i++) listModel.addElement(all.get(i));
 		var list = new javax.swing.JList<>(listModel);
-		list.setCellRenderer((l, v, idx, sel, foc) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(
-				l, v.getFullName(), idx, sel, foc));
 		Runnable refilter = () -> {
 			String q = filter.getText().trim().toLowerCase(java.util.Locale.ROOT);
 			listModel.clear();
 			int added = 0;
-			for (var jc : classes) {
-				if (q.isEmpty() || jc.getFullName().toLowerCase(java.util.Locale.ROOT).contains(q)) {
-					listModel.addElement(jc);
-					if (++added >= 200) break;
+			for (var item : all) {
+				if (q.isEmpty() || item.label().toLowerCase(java.util.Locale.ROOT).contains(q)) {
+					listModel.addElement(item);
+					if (++added >= 250) break;
 				}
 			}
 			if (!listModel.isEmpty()) list.setSelectedIndex(0);
@@ -785,7 +793,7 @@ public class MainWindow extends JFrame implements IMainWindow {
 			var sel = list.getSelectedValue();
 			if (sel != null) {
 				dlg.dispose();
-				tabsController.codeJump(cacheObject.getNodeCache().makeFrom(sel));
+				tabsController.codeJump(cacheObject.getNodeCache().makeFrom(sel.node()));
 			}
 		};
 		filter.addActionListener(e -> jump.run());
@@ -807,14 +815,23 @@ public class MainWindow extends JFrame implements IMainWindow {
 		chooser.setDialogTitle("Import ProGuard or Tiny v2 Mapping File");
 		if (chooser.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) return;
 		try {
-			String text = Files.readString(chooser.getSelectedFile().toPath());
-			var set = text.startsWith("tiny\t")
+			Path file = chooser.getSelectedFile().toPath();
+			String text = Files.readString(file);
+			boolean isTiny = text.startsWith("tiny\t");
+			var set = isTiny
 					? dev.apkjadx.core.MappingImporter.parseTinyV2(text)
 					: dev.apkjadx.core.MappingImporter.parseProguard(text);
-			JOptionPane.showMessageDialog(this,
-					String.format("Parsed mapping file:\n• Classes: %d\n• Methods: %d\n• Fields: %d",
+			int res = JOptionPane.showConfirmDialog(this,
+					String.format("Parsed mapping file (%s):\n• Classes: %d\n• Methods: %d\n• Fields: %d\n\nApply mappings to JADX project and reopen?",
+							isTiny ? "Tiny v2" : "ProGuard",
 							set.classes().size(), set.methods().size(), set.fields().size()),
-					"ProGuard / Tiny Mapping Imported", JOptionPane.INFORMATION_MESSAGE);
+					"ProGuard / Tiny Mapping Imported", JOptionPane.YES_NO_OPTION);
+			if (res == JOptionPane.YES_OPTION) {
+				var fmt = isTiny
+						? net.fabricmc.mappingio.format.MappingFormat.TINY_2_FILE
+						: net.fabricmc.mappingio.format.MappingFormat.PROGUARD_FILE;
+				renameMappings.applyMappingFile(file, fmt, !isTiny);
+			}
 		} catch (Exception ex) {
 			JOptionPane.showMessageDialog(this, ex.getMessage(), "Mapping Import Error", JOptionPane.ERROR_MESSAGE);
 		}

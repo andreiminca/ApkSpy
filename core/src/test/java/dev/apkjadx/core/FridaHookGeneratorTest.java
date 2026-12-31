@@ -23,4 +23,14 @@ class FridaHookGeneratorTest {
         assertTrue(hook.contains("[\"$init\"].overload('java.lang.String')"));
         assertFalse(hook.contains("return ret;"));
     }
+
+    @Test
+    void generatesLiveReturnOverrideScript() {
+        String script = FridaHookGenerator.overrideReturn(
+                "com.example.LicenseCheck",
+                ".method public isPro()Z",
+                "true");
+        assertTrue(script.contains("[ApkSpy Override] com.example.LicenseCheck.isPro -> true"));
+        assertTrue(script.contains("return true;"));
+    }
 }

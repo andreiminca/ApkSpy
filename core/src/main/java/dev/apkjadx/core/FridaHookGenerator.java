@@ -67,6 +67,37 @@ public final class FridaHookGenerator {
         return sb.toString();
     }
 
+    public static String overrideReturn(String rawClassName, String methodHeader, String returnJsExpr) {
+        String className = rawClassName.replace('/', '.');
+        if (className.startsWith("L") && className.endsWith(";")) {
+            className = className.substring(1, className.length() - 1);
+        }
+        String[] tokens = methodHeader.trim().split("\\s+");
+        String sig = tokens[tokens.length - 1];
+        int lp = sig.indexOf('(');
+        int rp = sig.indexOf(')');
+        if (lp <= 0 || rp < lp) throw new IllegalArgumentException("Invalid method signature: " + methodHeader);
+        String methodName = sig.substring(0, lp);
+        List<String> fridaTypes = parseFridaTypes(sig.substring(lp + 1, rp));
+        StringBuilder argList = new StringBuilder();
+        StringBuilder overloadArgs = new StringBuilder();
+        for (int i = 0; i < fridaTypes.size(); i++) {
+            if (i > 0) { argList.append(", "); overloadArgs.append(", "); }
+            argList.append("arg").append(i);
+            overloadArgs.append('\'').append(fridaTypes.get(i)).append('\'');
+        }
+        String jsMethod = "<init>".equals(methodName) ? "$init" : methodName;
+        String safeVar = className.substring(className.lastIndexOf('.') + 1).replaceAll("[^A-Za-z0-9_]", "_");
+        if (safeVar.isEmpty() || Character.isDigit(safeVar.charAt(0))) safeVar = "Target_" + safeVar;
+        return "Java.perform(function () {\n"
+                + "    var " + safeVar + " = Java.use(\"" + className + "\");\n"
+                + "    " + safeVar + "[\"" + jsMethod + "\"].overload(" + overloadArgs + ").implementation = function (" + argList + ") {\n"
+                + "        console.log(\"[ApkSpy Override] " + className + "." + jsMethod + " -> " + returnJsExpr.replace("\"", "\\\"") + "\");\n"
+                + "        return " + returnJsExpr + ";\n"
+                + "    };\n"
+                + "});\n";
+    }
+
     static List<String> parseFridaTypes(String desc) {
         List<String> out = new ArrayList<>();
         int i = 0;

@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/andreiminca/ApkSpy/actions/workflows/ci.yml"><img src="https://github.com/andreiminca/ApkSpy/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/andreiminca/ApkSpy/actions/workflows/codeql.yml"><img src="https://github.com/andreiminca/ApkSpy/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
-  <a href="https://github.com/andreiminca/ApkSpy/releases"><img src="https://img.shields.io/badge/release-v1.2.0-blue" alt="Release v1.2.0" /></a>
+  <a href="https://github.com/andreiminca/ApkSpy/releases"><img src="https://img.shields.io/badge/release-v1.2.1-blue" alt="Release v1.2.1" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-orange" alt="License AGPL-3.0" /></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20(exp)-lightgrey" alt="Supported Platforms" />
 </p>
@@ -45,7 +45,7 @@
 4. Click inside any method, inspect **CFG / Calls**, review **RE Inspector → Security Scorecard**, or run **Inject Java...** → **Patch → Run → Logcat**.
 
 ## 5. Download & Installation
-- **Windows x64 Portable (`v1.2.0`):** Download `ApkSpy-v1.2.0-win-x64.zip` (includes bundled JBR runtime, JADX/Apktool libraries, `demo/sample.apk`, `SHA256SUMS.txt`, and `sbom.cdx.json`), verify `SHA256SUMS.txt`, extract, and run `ApkSpy.exe`.
+- **Windows x64 Portable (`v1.2.1`):** Download `ApkSpy-v1.2.1-win-x64.zip` (includes bundled JBR runtime, JADX/Apktool libraries, `demo/sample.apk`, `SHA256SUMS.txt`, and `sbom.cdx.json`), verify `SHA256SUMS.txt`, extract, and run `ApkSpy.exe`.
   - *Note on Android SDK:* Google Android SDK binaries (`adb`, `d8`, `apksigner`, `android.jar`) are **not** bundled in the public archive. Offline decompilation, CFG/Call Graph, Semantic Diff, Security Scorecard, and read-only MCP work without Android SDK; install Android SDK (`ANDROID_HOME`) separately for Java snippet compilation, APK rebuild/signing, and ADB/emulator workflows.
   - *Note on Signing:* `ApkSpy.exe` is currently unsigned (no commercial Authenticode certificate); Windows SmartScreen may warn on first launch. Verify integrity via `SHA256SUMS.txt`.
 - **Build from Source (Windows / Linux / macOS):**

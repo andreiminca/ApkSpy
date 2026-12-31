@@ -2,6 +2,13 @@
 
 All notable changes to **ApkSpy** are documented in this file.
 
+## [v1.2.1] - 2026-12-31
+
+### Fixed & Improved
+- **ClamAV `.cvd` & Official Android Signature Feed**: Added `.cvd`/`.cld` archive parsing (`loadFromCvd`), local ClamAV DB auto-discovery, and automated daily `cvdupdate` sync workflow (`.github/workflows/clamav-sync.yml`, `14,000+` Android signatures). Fixed `InspectorDialog` to wait for initial ClamAV sync and scan all open project files (`.apk`, `.dex`, `.apks`, `.xapk`).
+- **Immediate JADX `PhantomJar` & `Bytecode Search`**: Added `JadxDecompiler` fallbacks so `Inject Java...`, `Replace Method...`, `Expand EXPR`, and `Bytecode Search` work immediately without running `Build & Sign` first.
+- **Startup & Navigation**: Auto-open `WelcomeDialog` when launched without arguments, apply ProGuard/Tiny v2 mappings directly via `RenameMappingsGui`, extend `Ctrl+G` Quick Symbol Jump to methods, and add `Live Override...` (Frida) in `LinkedSmali`.
+
 ## [v1.2.0] - 2026-12-31
 
 ### Added (Recaf-Inspired Bytecode & ClamAV Integration)

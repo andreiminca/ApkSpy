@@ -42,7 +42,7 @@ try {
         bomFormat = "CycloneDX"
         specVersion = "1.5"
         version = 1
-        metadata = @{ component = @{ type = "application"; name = "ApkSpy"; version = "1.2.0"; licenses = @(@{ license = @{ id = "AGPL-3.0-or-later" } }) } }
+        metadata = @{ component = @{ type = "application"; name = "ApkSpy"; version = "1.2.1"; licenses = @(@{ license = @{ id = "AGPL-3.0-or-later" } }) } }
         components = $sbomComponents
     } | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 "$out\sbom.cdx.json"
 

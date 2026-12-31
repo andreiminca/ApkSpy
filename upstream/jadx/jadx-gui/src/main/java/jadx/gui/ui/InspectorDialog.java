@@ -1,8 +1,10 @@
 package jadx.gui.ui;
 
 import dev.apkjadx.core.AnalysisRule;
+import dev.apkjadx.core.ClamAvScanner;
 import dev.apkjadx.core.ElfSymbolScanner;
 import dev.apkjadx.core.ManifestRiskAnalyzer;
+import dev.apkjadx.core.SmaliPatternSearch;
 import jadx.api.JavaClass;
 import jadx.api.ResourceFile;
 import jadx.gui.treemodel.JClass;
@@ -51,6 +53,8 @@ final class InspectorDialog extends JDialog {
     private final JTable securityTable = new JTable(securityModel);
     private volatile List<ManifestRiskAnalyzer.RiskFinding> lastManifestFindings = List.of();
     private volatile String lastManifestXml = "";
+    private volatile ClamAvScanner.ScanReport lastClamReport = new ClamAvScanner.ScanReport(List.of(), 0, "pending");
+    private final JLabel clamStatusLabel = new JLabel("ClamAV: scanning...");
     private final JLabel statusLabel = new JLabel("Ready");
     private final java.util.concurrent.ExecutorService scanPool = new java.util.concurrent.ThreadPoolExecutor(
             1, 2, 30L, java.util.concurrent.TimeUnit.SECONDS,
@@ -76,6 +80,7 @@ final class InspectorDialog extends JDialog {
 
         var tabs = new JTabbedPane();
         tabs.addTab("Security Scorecard", buildScorecardTab());
+        tabs.addTab("Bytecode Search", buildBytecodeSearchTab());
         tabs.addTab("Strings, URLs, Secrets & .so", buildFindingsTab());
         tabs.addTab("Components & Attack Surface", buildAttackSurfaceTab());
         tabs.addTab("Native (.so) JNI Symbols", buildJniTab());
@@ -272,7 +277,7 @@ final class InspectorDialog extends JDialog {
                 compModel.setRows(comps);
                 manifestArea.setText(report);
                 manifestArea.setCaretPosition(0);
-                refreshScorecard(riskList, List.of());
+                refreshScorecard(riskList, List.of(), lastClamReport);
             });
         });
     }
@@ -347,11 +352,20 @@ final class InspectorDialog extends JDialog {
                 }
             } catch (Exception ignored) {}
             List<AnalysisRule.Finding> codeSecFindings = runSecurityRules(found);
+            ClamAvScanner.ScanReport clamReport;
+            try {
+                clamReport = ClamAvScanner.scanApk(mainWindow.currentApkPath());
+            } catch (Exception ex) {
+                clamReport = new ClamAvScanner.ScanReport(List.of(), ClamAvScanner.currentDb().totalCount(), "error");
+            }
+            final ClamAvScanner.ScanReport finalClam = clamReport;
             SwingUtilities.invokeLater(() -> {
+                lastClamReport = finalClam;
                 model.setAll(found);
                 jniModel.setRows(jniFound);
-                refreshScorecard(lastManifestFindings, codeSecFindings);
-                statusLabel.setText("Found " + found.size() + " items & " + jniFound.size() + " .so symbols (double-click to jump)");
+                refreshScorecard(lastManifestFindings, codeSecFindings, finalClam);
+                statusLabel.setText("Found " + found.size() + " items & " + jniFound.size() + " .so symbols | ClamAV: "
+                        + (finalClam.infected() ? finalClam.detections().size() + " DETECTIONS!" : "Clean (" + finalClam.signaturesLoaded() + " sigs)"));
             });
         });
     }
@@ -457,15 +471,93 @@ final class InspectorDialog extends JDialog {
         }
     }
 
+    private JPanel buildBytecodeSearchTab() {
+        var panel = new JPanel(new BorderLayout(6, 6));
+        panel.setBorder(new EmptyBorder(6, 6, 6, 6));
+        var modeBox = new JComboBox<>(SmaliPatternSearch.Mode.values());
+        var queryField = new JTextField(28);
+        var searchBtn = new JButton("Search Smali");
+        var rows = new ArrayList<SmaliPatternSearch.Match>();
+        var bcModel = new AbstractTableModel() {
+            private final String[] cols = {"Class", "Method", "Line", "Instruction"};
+            @Override public int getRowCount() { return rows.size(); }
+            @Override public int getColumnCount() { return cols.length; }
+            @Override public String getColumnName(int c) { return cols[c]; }
+            @Override public Object getValueAt(int r, int c) {
+                var m = rows.get(r);
+                return switch (c) { case 0 -> m.className(); case 1 -> m.methodId(); case 2 -> m.line(); default -> m.snippet(); };
+            }
+        };
+        var bcTable = new JTable(bcModel);
+        bcTable.getColumnModel().getColumn(2).setMaxWidth(65);
+        bcTable.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) {
+                int r = bcTable.getSelectedRow();
+                if (e.getClickCount() == 2 && r >= 0 && r < rows.size()) {
+                    jumpToClassName(rows.get(r).className());
+                }
+            }
+        });
+        Runnable runSearch = () -> {
+            java.nio.file.Path apktoolDir = mainWindow.getApktoolDir();
+            if (apktoolDir == null) {
+                statusLabel.setText("Decode/open Smali workspace first (open any class in Java | Smali).");
+                return;
+            }
+            var mode = (SmaliPatternSearch.Mode) modeBox.getSelectedItem();
+            String q = queryField.getText();
+            searchBtn.setEnabled(false);
+            scanPool.execute(() -> {
+                try {
+                    var res = SmaliPatternSearch.search(apktoolDir, mode, q, 500);
+                    SwingUtilities.invokeLater(() -> {
+                        rows.clear();
+                        rows.addAll(res);
+                        bcModel.fireTableDataChanged();
+                        searchBtn.setEnabled(true);
+                        statusLabel.setText("Bytecode search found " + res.size() + " matches");
+                    });
+                } catch (Exception ex) {
+                    SwingUtilities.invokeLater(() -> {
+                        searchBtn.setEnabled(true);
+                        statusLabel.setText("Bytecode search error: " + ex.getMessage());
+                    });
+                }
+            });
+        };
+        searchBtn.addActionListener(e -> runSearch.run());
+        queryField.addActionListener(e -> runSearch.run());
+        var top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        top.add(new JLabel("Mode:"));
+        top.add(modeBox);
+        top.add(new JLabel("Pattern:"));
+        top.add(queryField);
+        top.add(searchBtn);
+        panel.add(top, BorderLayout.NORTH);
+        panel.add(new JScrollPane(bcTable), BorderLayout.CENTER);
+        return panel;
+    }
+
     private JPanel buildScorecardTab() {
         var panel = new JPanel(new BorderLayout(8, 8));
         panel.setBorder(new EmptyBorder(6, 6, 6, 6));
 
         var actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+        var syncClamBtn = new JButton("Sync ClamAV Sigs");
+        syncClamBtn.addActionListener(e -> {
+            syncClamBtn.setEnabled(false);
+            clamStatusLabel.setText("ClamAV: syncing Android signatures...");
+            ClamAvScanner.syncOnStartupAsync().thenAccept(db -> SwingUtilities.invokeLater(() -> {
+                syncClamBtn.setEnabled(true);
+                scanAll();
+            }));
+        });
         var jsonBtn = new JButton("Export JSON...");
         jsonBtn.addActionListener(e -> exportSecurityReport(false));
         var sarifBtn = new JButton("Export SARIF...");
         sarifBtn.addActionListener(e -> exportSecurityReport(true));
+        actions.add(clamStatusLabel);
+        actions.add(syncClamBtn);
         actions.add(jsonBtn);
         actions.add(sarifBtn);
 
@@ -521,9 +613,24 @@ final class InspectorDialog extends JDialog {
         return out;
     }
 
-    private void refreshScorecard(List<ManifestRiskAnalyzer.RiskFinding> manifestFindings, List<AnalysisRule.Finding> codeFindings) {
+    private void refreshScorecard(List<ManifestRiskAnalyzer.RiskFinding> manifestFindings,
+                                  List<AnalysisRule.Finding> codeFindings,
+                                  ClamAvScanner.ScanReport clamReport) {
         List<SecurityRow> rows = new ArrayList<>();
         int crit = 0, high = 0, med = 0, low = 0;
+        int clamPenalty = 0;
+        if (clamReport != null) {
+            for (var det : clamReport.detections()) {
+                crit++;
+                clamPenalty += 25;
+                rows.add(new SecurityRow("CRITICAL", "clamav." + det.signatureName(), "CLAMAV-ANDR",
+                        det.entryPath(), "ClamAV " + det.matchType() + " detection: " + det.signatureName()));
+            }
+            clamStatusLabel.setText(clamReport.infected()
+                    ? "ClamAV: " + clamReport.detections().size() + " DETECTION(S)! (" + clamReport.signaturesLoaded() + " sigs, " + clamReport.dbSource() + ")"
+                    : "ClamAV: Clean (" + clamReport.signaturesLoaded() + " sigs, " + clamReport.dbSource() + ")");
+            clamStatusLabel.setForeground(clamReport.infected() ? new Color(0xF87171) : new Color(0x4ADE80));
+        }
         for (var mf : manifestFindings) {
             switch (mf.severity()) {
                 case CRITICAL -> crit++;
@@ -539,7 +646,8 @@ final class InspectorDialog extends JDialog {
             else low++;
             rows.add(new SecurityRow(cf.severity(), cf.ruleId(), "MASVS-CODE", cf.location(), cf.message()));
         }
-        int score = Math.max(0, 100 - crit * 20 - high * 10 - med * 4 - low);
+        int nonClamCrit = crit - (clamReport != null ? clamReport.detections().size() : 0);
+        int score = Math.max(0, 100 - clamPenalty - nonClamCrit * 20 - high * 10 - med * 4 - low);
         scorecardPanel.updateCounts(score, crit, high, med, low);
         securityModel.setRows(rows);
     }

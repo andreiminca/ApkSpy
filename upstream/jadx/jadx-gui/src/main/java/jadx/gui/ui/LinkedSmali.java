@@ -3,8 +3,11 @@ package jadx.gui.ui;
 import dev.apkjadx.core.CallGraphBuilder;
 import dev.apkjadx.core.ControlFlowGraphBuilder;
 import dev.apkjadx.core.FridaHookGenerator;
+import dev.apkjadx.core.PhantomJarBuilder;
+import dev.apkjadx.core.SmaliDeobfuscator;
 import dev.apkjadx.core.SmaliPatcher;
 import dev.apkjadx.core.SmaliPatcher.ReturnKind;
+import dev.apkjadx.core.SmaliRegisterAnalyzer;
 import dev.apkjadx.core.SnippetInjector;
 import dev.apkjadx.core.SourceView.Region;
 import java.awt.*;
@@ -44,9 +47,11 @@ final class LinkedSmali {
         }
     };
     private boolean syncing;
+    private final List<Object> regHighlights=new ArrayList<>();
     private final CaretListener caret=e->{
         if(syncing)return;
         select(e.getSource()!=right,e.getDot());
+        if(e.getSource()==right)highlightRegisterUsageAtCaret();
     };
     @FunctionalInterface
     interface PatchRecorder {
@@ -88,6 +93,8 @@ final class LinkedSmali {
         fridaBtn.setToolTipText("Copy Frida JS hook for current method (Ctrl+Shift+F)");
         tools.add(fridaBtn);
         tools.add(miniBtn("CFG / Calls",e->showCfgAndCalls()));
+        tools.add(miniBtn("Expand EXPR",e->expandInlineExpr()));
+        tools.add(miniBtn("Simplify",e->simplifySmali()));
         tools.add(miniBtn("Apply Smali",e->applyCurrentSmali("Direct Smali",caretLine())));
         top.add(tools,BorderLayout.EAST);
         holder.add(top,BorderLayout.NORTH);
@@ -346,7 +353,8 @@ final class LinkedSmali {
             injectBtn.setText("Compiling…");
             new Thread(()->{
                 try{
-                    var snip=SnippetInjector.compileContextSnippet(body,ctx);
+                    java.nio.file.Path phantom=PhantomJarBuilder.buildCached(panel.getMainWindow().getApktoolDir());
+                    var snip=SnippetInjector.compileContextSnippet(body,ctx,phantom);
                     String current=right.getText().replace("\r\n","\n");
                     String patched=SnippetInjector.spliceIntoClass(current,caretLine,snip);
                     SwingUtilities.invokeLater(()->{
@@ -427,8 +435,9 @@ final class LinkedSmali {
             replaceBtn.setText("Compiling…");
             new Thread(()->{
                 try{
+                    java.nio.file.Path phantom=PhantomJarBuilder.buildCached(panel.getMainWindow().getApktoolDir());
                     String current=right.getText().replace("\r\n","\n");
-                    String patched=SnippetInjector.replaceMethodWithJava(current,targetHeader,body);
+                    String patched=SnippetInjector.replaceMethodWithJava(current,targetHeader,body,phantom);
                     SwingUtilities.invokeLater(()->{
                         syncing=true;
                         try{right.setText(patched);right.setCaretPosition(0);}finally{syncing=false;}
@@ -627,5 +636,73 @@ final class LinkedSmali {
             }catch(BadLocationException ex){clear();title.setText(" Smali • mapping out of date");}
             return;
         }
+    }
+
+    private void highlightRegisterUsageAtCaret(){
+        for(Object tag:regHighlights)right.getHighlighter().removeHighlight(tag);
+        regHighlights.clear();
+        try{
+            int pos=right.getCaretPosition();
+            int line=right.getLineOfOffset(pos);
+            int ls=right.getLineStartOffset(line),le=right.getLineEndOffset(line);
+            String row=right.getText(ls,le-ls);
+            int col=Math.max(0,Math.min(row.length(),pos-ls));
+            Matcher m=Pattern.compile("\\b([vp]\\d+)\\b").matcher(row);
+            String reg=null;
+            while(m.find()){
+                if(col>=m.start() && col<=m.end()){reg=m.group(1);break;}
+            }
+            if(reg==null)return;
+            Pair active=null;
+            for(Pair p:pairs)if(p.smali.contains(pos)){active=p;break;}
+            if(active==null)return;
+            String block=right.getText().substring(active.smali.first,active.smali.end);
+            var accesses=SmaliRegisterAnalyzer.analyzeRegister(block,reg);
+            int baseLine=right.getLineOfOffset(active.smali.first);
+            var writePaint=new DefaultHighlighter.DefaultHighlightPainter(new Color(0x1B4332));
+            var readPaint=new DefaultHighlighter.DefaultHighlightPainter(new Color(0x1E3A5F));
+            int writes=0,reads=0;
+            for(var acc:accesses){
+                int absLine=baseLine+acc.lineIndex();
+                if(absLine<0 || absLine>=right.getLineCount())continue;
+                int s=right.getLineStartOffset(absLine),e=right.getLineEndOffset(absLine);
+                regHighlights.add(right.getHighlighter().addHighlight(s,e,acc.write()?writePaint:readPaint));
+                if(acc.write())writes++;else reads++;
+            }
+            title.setText(" Smali • Reg "+reg+" (W="+writes+", R="+reads+")");
+        }catch(Exception ignored){}
+    }
+
+    private void expandInlineExpr(){
+        String current=right.getText().replace("\r\n","\n");
+        if(!current.contains("EXPR ")){
+            JOptionPane.showMessageDialog(panel,"Type an 'EXPR <java>;' line inside any .method in the Smali pane first.","Expand EXPR",JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        new Thread(()->{
+            try{
+                java.nio.file.Path phantom=PhantomJarBuilder.buildCached(panel.getMainWindow().getApktoolDir());
+                String expanded=SmaliRegisterAnalyzer.expandInlineExpr(current,phantom);
+                SwingUtilities.invokeLater(()->{
+                    syncing=true;
+                    try{right.setText(expanded);right.setCaretPosition(0);}finally{syncing=false;}
+                    applyCurrentSmali("Expand EXPR",caretLine());
+                });
+            }catch(Exception ex){
+                SwingUtilities.invokeLater(()->JOptionPane.showMessageDialog(panel,ex.getMessage(),"Expand EXPR Error",JOptionPane.ERROR_MESSAGE));
+            }
+        },"apkspy-expr").start();
+    }
+
+    private void simplifySmali(){
+        String current=right.getText().replace("\r\n","\n");
+        var res=SmaliDeobfuscator.simplify(current);
+        if(res.removedNops()==0 && res.removedDeadGotos()==0){
+            JOptionPane.showMessageDialog(panel,"No redundant nop or fallthrough goto instructions found in this class.","Simplify Smali",JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        syncing=true;
+        try{right.setText(res.smali());right.setCaretPosition(0);}finally{syncing=false;}
+        applyCurrentSmali("Simplify ("+res.removedNops()+" nop, "+res.removedDeadGotos()+" goto)",caretLine());
     }
 }

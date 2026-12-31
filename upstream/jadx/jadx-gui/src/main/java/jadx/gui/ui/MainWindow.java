@@ -303,6 +303,7 @@ public class MainWindow extends JFrame implements IMainWindow {
 		}
 		UiUtils.bgRun(guiPluginsManager::load);
 		UiUtils.bgRun(PluginInstaller::deleteReviewFiles);
+		UiUtils.bgRun(dev.apkjadx.core.ClamAvScanner::syncOnStartupAsync);
 		processCommandLineArgs();
 	}
 
@@ -744,6 +745,80 @@ public class MainWindow extends JFrame implements IMainWindow {
 		BreakpointManager.saveAndExit();
 	}
 
+	java.nio.file.Path getApktoolDir() {
+		return patches.getApktoolDir();
+	}
+
+	private void openQuickSymbolJump() {
+		var decompiler = wrapper.getCurrentDecompiler().orElse(null);
+		if (decompiler == null) {
+			JOptionPane.showMessageDialog(this, "Open an APK first.", "Quick Symbol Jump", JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		List<jadx.api.JavaClass> classes = decompiler.getClassesWithInners();
+		var dlg = new javax.swing.JDialog(this, "Quick Symbol Jump (Ctrl+G)", true);
+		var filter = new javax.swing.JTextField(38);
+		var listModel = new javax.swing.DefaultListModel<jadx.api.JavaClass>();
+		for (int i = 0; i < Math.min(200, classes.size()); i++) listModel.addElement(classes.get(i));
+		var list = new javax.swing.JList<>(listModel);
+		list.setCellRenderer((l, v, idx, sel, foc) -> new javax.swing.DefaultListCellRenderer().getListCellRendererComponent(
+				l, v.getFullName(), idx, sel, foc));
+		Runnable refilter = () -> {
+			String q = filter.getText().trim().toLowerCase(java.util.Locale.ROOT);
+			listModel.clear();
+			int added = 0;
+			for (var jc : classes) {
+				if (q.isEmpty() || jc.getFullName().toLowerCase(java.util.Locale.ROOT).contains(q)) {
+					listModel.addElement(jc);
+					if (++added >= 200) break;
+				}
+			}
+			if (!listModel.isEmpty()) list.setSelectedIndex(0);
+		};
+		filter.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+			public void insertUpdate(javax.swing.event.DocumentEvent e) { refilter.run(); }
+			public void removeUpdate(javax.swing.event.DocumentEvent e) { refilter.run(); }
+			public void changedUpdate(javax.swing.event.DocumentEvent e) { refilter.run(); }
+		});
+		Runnable jump = () -> {
+			var sel = list.getSelectedValue();
+			if (sel != null) {
+				dlg.dispose();
+				tabsController.codeJump(cacheObject.getNodeCache().makeFrom(sel));
+			}
+		};
+		filter.addActionListener(e -> jump.run());
+		list.addMouseListener(new java.awt.event.MouseAdapter() {
+			@Override public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2) jump.run(); }
+		});
+		var root = new JPanel(new BorderLayout(6, 6));
+		root.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
+		root.add(filter, BorderLayout.NORTH);
+		root.add(new javax.swing.JScrollPane(list), BorderLayout.CENTER);
+		dlg.setContentPane(root);
+		dlg.setSize(560, 400);
+		dlg.setLocationRelativeTo(this);
+		dlg.setVisible(true);
+	}
+
+	private void importMappingsDialog() {
+		var chooser = new javax.swing.JFileChooser();
+		chooser.setDialogTitle("Import ProGuard or Tiny v2 Mapping File");
+		if (chooser.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) return;
+		try {
+			String text = Files.readString(chooser.getSelectedFile().toPath());
+			var set = text.startsWith("tiny\t")
+					? dev.apkjadx.core.MappingImporter.parseTinyV2(text)
+					: dev.apkjadx.core.MappingImporter.parseProguard(text);
+			JOptionPane.showMessageDialog(this,
+					String.format("Parsed mapping file:\n• Classes: %d\n• Methods: %d\n• Fields: %d",
+							set.classes().size(), set.methods().size(), set.fields().size()),
+					"ProGuard / Tiny Mapping Imported", JOptionPane.INFORMATION_MESSAGE);
+		} catch (Exception ex) {
+			JOptionPane.showMessageDialog(this, ex.getMessage(), "Mapping Import Error", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
 	private void openCommandPalette(JMenu studioMenu) {
 		var dlg = new javax.swing.JDialog(this, "ApkSpy — Command Palette (Ctrl+Shift+P)", true);
 		dlg.setSize(520, 360);
@@ -931,7 +1006,7 @@ public class MainWindow extends JFrame implements IMainWindow {
 		}.execute();
 	}
 
-	private Path currentApkPath() {
+	Path currentApkPath() {
 		var paths = project.getFilePaths();
 		if (paths.size() == 1 && paths.get(0).toString().toLowerCase(Locale.ROOT).endsWith(".apk")) {
 			return paths.get(0).toAbsolutePath();
@@ -1686,6 +1761,19 @@ public class MainWindow extends JFrame implements IMainWindow {
 			}
 		};
 		commandPaletteAction.putValue(Action.ACCELERATOR_KEY, javax.swing.KeyStroke.getKeyStroke("control shift P"));
+		Action quickJumpAction = new AbstractAction("Quick Symbol Jump...") {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				openQuickSymbolJump();
+			}
+		};
+		quickJumpAction.putValue(Action.ACCELERATOR_KEY, javax.swing.KeyStroke.getKeyStroke("control G"));
+		Action importMappingAction = new AbstractAction("Import ProGuard / Tiny Mappings...") {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				importMappingsDialog();
+			}
+		};
 		Action welcomeAction = new AbstractAction("Welcome & Diagnostics...") {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -1699,6 +1787,8 @@ public class MainWindow extends JFrame implements IMainWindow {
 			}
 		};
 		studio.add(commandPaletteAction);
+		studio.add(quickJumpAction);
+		studio.add(importMappingAction);
 		studio.add(welcomeAction);
 		studio.add(updateAction);
 		studio.addSeparator();

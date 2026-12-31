@@ -26,6 +26,7 @@ public final class InlinePatches {
     });
     private volatile int generation;
     private volatile Workspace workspace;
+    Path getApktoolDir(){Workspace w=workspace;return w!=null?w.apktoolDir():null;}
     private volatile boolean workspaceSkipResources;
     private boolean building;
     private Path output;

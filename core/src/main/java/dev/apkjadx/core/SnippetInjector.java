@@ -121,6 +121,10 @@ public final class SnippetInjector {
     }
 
     public static String replaceMethodWithJava(String classSmali, String methodHeader, String javaBody) throws Exception {
+        return replaceMethodWithJava(classSmali, methodHeader, javaBody, null);
+    }
+
+    public static String replaceMethodWithJava(String classSmali, String methodHeader, String javaBody, Path phantomJar) throws Exception {
         MethodContext ctx = parseMethodHeader(methodHeader);
         boolean isStatic = Arrays.asList(methodHeader.trim().split("\\s+")).contains("static");
         String retType = returnTypeFromHeader(methodHeader);
@@ -141,8 +145,13 @@ public final class SnippetInjector {
                     + javaBody + "\n    }\n}\n";
             Path javaFile = Files.writeString(tmp.resolve("_ApkSpyReplace.java"), src);
             Path classes = Files.createDirectory(tmp.resolve("classes"));
-            run(BIN.resolve("javac"), "-proc:none", "-encoding", "UTF-8", "-source", "8", "-target", "8",
-                    "-bootclasspath", android, "-d", classes, javaFile);
+            if (phantomJar != null && Files.isRegularFile(phantomJar)) {
+                run(BIN.resolve("javac"), "-proc:none", "-encoding", "UTF-8", "-source", "8", "-target", "8",
+                        "-bootclasspath", android, "-cp", phantomJar, "-d", classes, javaFile);
+            } else {
+                run(BIN.resolve("javac"), "-proc:none", "-encoding", "UTF-8", "-source", "8", "-target", "8",
+                        "-bootclasspath", android, "-d", classes, javaFile);
+            }
             Path clsFile = classes.resolve("_ApkSpyReplace.class");
             run(JAVA, "-cp", tool("build-tools", "lib/d8.jar"), "com.android.tools.r8.D8",
                     "--lib", android, "--output", tmp, clsFile);
@@ -196,6 +205,10 @@ public final class SnippetInjector {
     }
 
     public static CompiledSnippet compileContextSnippet(String javaBody, MethodContext ctx) throws Exception {
+        return compileContextSnippet(javaBody, ctx, null);
+    }
+
+    public static CompiledSnippet compileContextSnippet(String javaBody, MethodContext ctx, Path phantomJar) throws Exception {
         Path tmp = Files.createTempDirectory("apkspy-snip-");
         try {
             Path android = tool("platforms", "android.jar");
@@ -212,8 +225,13 @@ public final class SnippetInjector {
                     + javaBody + "\n    }\n}\n";
             Path javaFile = Files.writeString(tmp.resolve("_ApkSpySnippet.java"), src);
             Path classes = Files.createDirectory(tmp.resolve("classes"));
-            run(BIN.resolve("javac"), "-proc:none", "-encoding", "UTF-8", "-source", "8", "-target", "8",
-                    "-bootclasspath", android, "-d", classes, javaFile);
+            if (phantomJar != null && Files.isRegularFile(phantomJar)) {
+                run(BIN.resolve("javac"), "-proc:none", "-encoding", "UTF-8", "-source", "8", "-target", "8",
+                        "-bootclasspath", android, "-cp", phantomJar, "-d", classes, javaFile);
+            } else {
+                run(BIN.resolve("javac"), "-proc:none", "-encoding", "UTF-8", "-source", "8", "-target", "8",
+                        "-bootclasspath", android, "-d", classes, javaFile);
+            }
             Path clsFile = classes.resolve("_ApkSpySnippet.class");
             run(JAVA, "-cp", tool("build-tools", "lib/d8.jar"), "com.android.tools.r8.D8",
                     "--lib", android, "--output", tmp, clsFile);
